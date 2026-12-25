@@ -1,0 +1,42 @@
+<!doctype html>
+<!--
+  WHAT: Simple test page for Dog Kennel Assignment. Links to People and Account, and checks the Supabase connection.
+  WHY: To see whether the site and Supabase respond before building more. Not the real home page yet.
+  SOURCE: CLAUDE.md (stack, hard rules); CONTRIBUTING.md (where changes go). Added Dec 25 2026.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dog Kennel Assignment - test page</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main style="max-width:640px;margin:0 auto;padding:24px 16px">
+  <h1>Dog Kennel Assignment</h1>
+  <p>Test page. If you can read this, the site is being served.</p>
+
+  <h2>Connection check</h2>
+  <p id="status">Checking Supabase...</p>
+
+  <h2>Pages</h2>
+  <p><a href="people.html">People</a> · <a href="account.html">Account</a></p>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+(async function () {
+  var el = document.getElementById("status");
+  try {
+    var sb = supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_KEY);
+    var r = await sb.auth.getSession();
+    if (r.error) throw r.error;
+    el.textContent = "Supabase reachable. " + (r.data.session ? "Signed in." : "Not signed in.");
+  } catch (e) {
+    el.textContent = "Supabase check failed: " + (e && e.message ? e.message : e);
+  }
+})();
+</script>
+</body>
+</html>
