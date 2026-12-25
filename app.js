@@ -17,11 +17,11 @@
  * MORE: README.md (overview and rebuild), CODE_MAP.md (where each thing lives).
  */
 /*
- * TOP BAR injected here so all pages share one copy. Order: app name, nav links, Tasks badge,
+ * TOP BAR injected here so all pages share one copy. Order: app name, nav links,
  * profile button (right side, a classic layout: you asked for this [P3-P4]). It is hidden
  * until sign-in succeeds (start() shows it). SOURCE: MDN insertAdjacentHTML.
  */
-document.body.insertAdjacentHTML("afterbegin",'<header><button class="hb noprint" id="hb" hidden aria-label="Menu" aria-expanded="false" aria-controls="nav"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><a class="brand" href="index.html" style="color:inherit;text-decoration:none;font-weight:700;font-size:17px">Order Tracker</a><nav id="nav"></nav><a id="badge" href="tasks.html" class="noprint" style="color:inherit;text-decoration:none">Tasks<span class="badge" id="n">0</span></a><div class="pwrap noprint" id="pwrap" style="display:none"><button class="pfb" id="pfb" aria-label="Profile menu" aria-haspopup="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></button><div class="pmenu" id="pmenu"></div></div></header>');
+document.body.insertAdjacentHTML("afterbegin",'<header><button class="hb noprint" id="hb" hidden aria-label="Menu" aria-expanded="false" aria-controls="nav"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><a class="brand" href="index.html" style="color:inherit;text-decoration:none;font-weight:700;font-size:17px">Dog Kennel Assignment</a><nav id="nav"></nav><div class="pwrap noprint" id="pwrap" style="display:none"><button class="pfb" id="pfb" aria-label="Profile menu" aria-haspopup="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></button><div class="pmenu" id="pmenu"></div></div></header>');
 /*
  * $ = short for document.querySelector. H = escapes text before it goes into HTML so
  * a name like <b>x</b> cannot inject markup (XSS). [P2]
@@ -396,10 +396,6 @@ let PAGE=null;
  */
 async function refresh(){await loadData();await PAGE()}
 /*
- * Counts open pending tasks for the red Tasks badge. head:true = count only, no rows downloaded.
- */
-async function badge(){const{count}=await sb.from("pending_tasks").select("*",{count:"exact",head:true}).eq("status","open");$("#n").textContent=count||0}
-/*
  * Sign-in form [P2]. Enter key works through the global rule. After success the page reloads
  * so start() runs again with a session. SOURCE: supabase-js auth.signInWithPassword.
  */
@@ -426,7 +422,6 @@ function login(){
  * Menu order. Each entry is [file name without .html, label]. To add a page: create <name>.html,
  * add it here, and (if staff may use it) to the allowed list in start().
  */
-const NAV=[["index","Dashboard"],["log","Orders"],["request","Request supplies"],["history","Order history"],["tasks","Pending tasks"],["sites","Sites"],["setup","Setup"]];
 /*
  * start(page, fn) runs on every page: session check -> profile -> role gate -> menu -> data -> fn().
  * site_staff users are sent to sites.html if they open any other page (the database enforces the real limits).
@@ -449,13 +444,12 @@ async function start(page,fn){
   if(staff&&!["sites","site","account","request"].includes(page))return location.replace("sites.html");
   if(page==="people"&&role!=="admin")return location.replace("index.html");
   if(page==="claude-api"&&role!=="admin")return location.replace("index.html");   /* Claude API page is admin only (the database enforces it too) */   /* People is admin only (the database enforces it too) */
-  $("#nav").innerHTML=(staff?[["request","Request supplies"],["sites","Sites"]]:NAV.concat(role==="admin"?[["people","People"],["claude-api","Claude API"]]:[])).map(x=>`<a href="${x[0]}.html" class="${page===x[0]||(page==="site"&&x[0]==="sites")||(page==="scan"&&x[0]==="log")?"on":""}">${x[1]}</a>`).join("");
-  $("#badge").style.display=staff?"none":"";
+  $("#nav").innerHTML=(role==="admin"?[["people","People"],["account","Account"]]:[["account","Account"]]).map(x=>`<a href="${x[0]}.html" class="${page===x[0]||(page==="site"&&x[0]==="sites")||(page==="scan"&&x[0]==="log")?"on":""}">${x[1]}</a>`).join("");
   $("#pmenu").innerHTML=`<div class="pn">${H(S.me.name||S.me.id)}</div><a href="account.html">Account</a><a href="#" id="out">Sign out</a>`;
   $("#pwrap").style.display="block";
   $("#out").onclick=async e=>{e.preventDefault();await sb.auth.signOut();location.href="index.html"};
   fitNav();   /* menu and profile button now exist: decide hamburger or full links */
   /* [P8, Dec 25 2026] Orders tabs: "Type it in" (log.html) and "From a receipt" (scan.html) share one menu item. */
   if(page==="log"||page==="scan")$("#app").insertAdjacentHTML("beforebegin",`<div class="tabs noprint" role="group" aria-label="Orders"><a href="log.html"${page==="log"?' class="on" aria-current="page"':""}>Type it in</a><a href="scan.html"${page==="scan"?' class="on" aria-current="page"':""}>From a receipt</a></div>`);
-  await loadData();badge();fn();
+  await loadData();fn();
 }
