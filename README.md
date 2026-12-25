@@ -14,8 +14,8 @@ Kennel assignment app for The Dog Stop. Plain HTML, CSS and JavaScript on GitHub
 - [x] Core people and admin tables with row-level security (migration 001).
 - [x] Anonymous access and dangerous table privileges removed (migration 002).
 - [x] Security advisor: no lints.
-- [ ] Copied pages tested against the new project. Their links to order-tracker pages still need removing.
-- [ ] First admin account created.
+- [x] Order-tracker links removed from the top bar (only People and Account remain). Page content still to test against the new project.
+- [x] First admin account created in Supabase (Dec 25 2026) and set to admin on the profiles table.
 - [ ] Role tests for admin, purchaser and site_staff.
 - [ ] Kennel tables designed (waiting on Dean's data description).
 
@@ -26,6 +26,7 @@ Kennel assignment app for The Dog Stop. Plain HTML, CSS and JavaScript on GitHub
 | K2 | Dec 25 2026 | People and access use the same roles as the order tracker: admin, purchaser, site_staff. |
 | K3 | Dec 25 2026 | Database structure is copied; no rows are. Staff re-created in the new project. |
 | K4 | Dec 25 2026 | Anonymous role gets no table access. Row-level security is the real protection. |
+| K5 | Dec 25 2026 | Top bar shows only People (admins) and Account. Order-tracker nav, the Tasks badge and its count query are removed. Header now reads Dog Kennel Assignment. |
 
 ## Working notes
 - Every database change is a numbered migration in `supabase/migrations/`, added to git on the day it is applied.
