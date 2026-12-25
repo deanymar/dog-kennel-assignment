@@ -1,0 +1,11 @@
+# WHAT: Dependabot checks for outdated GitHub Actions and opens update PRs (none exist yet).
+# WHY: The site has no npm packages; the only pinned dependencies are CDN scripts, which Dependabot cannot track. Alerts are switched on in GitHub settings.
+# SOURCE: docs/GITHUB_SECURITY.md (Dependabot alerts). Added Dec 25 2026.
+
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 3
