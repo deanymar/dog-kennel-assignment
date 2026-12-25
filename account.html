@@ -1,0 +1,112 @@
+<!doctype html>
+<!--
+  FILE: account.html = ACCOUNT (everyone). Profile header, your details (read-only), sites you can use, Change password,
+  sign out other devices, and a placeholder for two-step verification. [Nov 25 2026 redesign]
+  Reads: profiles (through app.js). Writes: your password and your sessions only (Supabase Auth).
+  Loads: supabase-js (CDN), config.js, app.js, then the script below. See README.md and CODE_MAP.md.
+  [DESIGN v2, Dec 25 2026] Page-scoped look from claude/design-rules.md: <body class="ds"> and the style block below. Only this page
+  changes; style.css is untouched. To revert, delete the style block and the class on body.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Account · Order Tracker</title>
+<link rel="stylesheet" href="style.css">
+<style>
+/* DESIGN v2 tokens and overrides, scoped to body.ds (this page only). Values from DOG System UI Style Guide v1.0.
+   Choices made Dec 25 2026: 48px touch targets, light mode only, brand red accent, uppercase wordmark only, 1080px width. */
+body.ds{
+  --red:#AF192B;--red-dark:#8C1121;--gold:#DCB768;--ink:#252328;--mute:#686368;--line:#E5E0DC;--line-strong:#686368;
+  --bg:#F6F5F3;--card:#FFFFFF;--surface:#FFFFFF;--red-tint:#FBE8EA;--a:#AF192B;--d:#991B1B;--w:#854D0E;--focus:#1664C0;
+  color-scheme:light;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.5;
+}
+body.ds *{box-sizing:border-box}
+body.ds :focus-visible{outline:3px solid var(--focus);outline-offset:4px}
+/* Masthead: red band, gold underline. Compact because this is a dense staff screen. */
+body.ds header{background:var(--red);color:var(--surface);border-bottom:5px solid var(--gold);padding:14px 16px;position:sticky;top:0;z-index:5}
+body.ds header .brand{color:var(--surface);text-transform:uppercase;letter-spacing:.06em;font-weight:800;font-size:16px}
+body.ds header nav a{color:var(--surface);min-height:44px;display:inline-flex;align-items:center}
+body.ds header nav a:hover,body.ds header nav a.on{background:rgba(255,255,255,.16)}
+body.ds header .badge{background:var(--surface);color:var(--red)}
+body.ds header.compact nav{background:var(--red);border-bottom:none}
+body.ds header .pmenu{background:var(--card)}
+body.ds header .pmenu a,body.ds header .pmenu .pn{color:var(--ink)}
+/* Menu and profile buttons: 44px tap targets, and their padding reset so the icon has room (the general button rule below would squeeze it to nothing). */
+body.ds header .hb,body.ds header .pfb{width:44px;height:44px;min-width:44px;min-height:44px;padding:0}
+body.ds header .hb{background:transparent;color:var(--surface);border-color:rgba(255,255,255,.6)}
+body.ds header .pfb{background:var(--surface);color:var(--red);border-color:var(--surface)}
+body.ds header .hb svg,body.ds header .pfb svg{width:24px;height:24px;stroke:currentColor}
+/* Layout: 1080px wide, 24px gutters on desktop, 16px on phones. */
+body.ds main{max-width:1080px;padding:24px 24px 40px}
+@media(max-width:620px){body.ds main{padding:16px 16px 30px}}
+body.ds h2{font-size:1.25rem;font-weight:700;letter-spacing:-.025em;margin:0 0 16px}
+body.ds .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:16px;box-shadow:none}
+body.ds .g{gap:12px}
+body.ds p{margin:0 0 12px}
+body.ds .m{font-size:14px;color:var(--mute)}
+/* Form labels and fields: labels 14px/600, fields 16px (stops iPhone zoom), 48px tall, 9px corners, visible borders. */
+body.ds label{font-size:14px;font-weight:600;color:var(--ink);gap:6px}
+body.ds input,body.ds select,body.ds textarea{font-size:16px;min-height:48px;padding:12px;border:1px solid var(--line-strong);border-radius:9px;background:var(--surface);color:var(--ink)}
+/* Buttons: 48px tall, 9px corners, primary is solid red with white text, others are outlined. */
+body.ds button{min-height:48px;padding:12px 19px;border:1px solid var(--line-strong);border-radius:9px;background:var(--surface);color:var(--red-dark);font-size:15.36px;font-weight:700}
+body.ds button:hover:not(:disabled){background:var(--red-tint)}
+body.ds button.pri{background:var(--red);border-color:var(--red);color:var(--surface)}
+body.ds button.pri:hover:not(:disabled){background:var(--red-dark);border-color:var(--red-dark)}
+body.ds button:disabled{background:#EEEBE7;border-color:#EEEBE7;color:#625C56;opacity:1;cursor:not-allowed}
+/* Table and card delete buttons: a 44px touch target, red icon, no box. */
+body.ds .del,body.ds .xdel{min-width:44px;min-height:44px;padding:8px;border:none;background:none;color:var(--d)}
+body.ds table th,body.ds table td{padding:12px 16px;border-bottom:1px solid var(--line)}
+body.ds table th{font-size:14px;color:var(--mute);font-weight:600}
+/* Green and red message bar (msg in app.js) keeps its colours; only the font and radius follow the system. */
+body.ds #msg{border-radius:9px;font-size:16px}
+</style>
+</head>
+<body class="ds">
+<main id="app"></main>
+<div id="msg"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+<script>
+/*
+ * account.html = YOUR ACCOUNT (everyone). [P5, ~Nov 21 2026; redesigned Nov 25 2026 with creative additions]
+ * Sections: a profile header (initials, position, how long you have worked here, access badge); your details (read-only - only an admin
+ * can change them on People, because letting people edit their own row would also let them edit their own access level); the sites you
+ * can use; Change password with a strength hint; Sign out of other devices; and a placeholder for two-step verification.
+ * Password change uses supabase.auth.updateUser({password, current_password}) [Dec 11 2026, closes F22]: the old password is asked for first, so the
+ * Supabase setting "Require current password when updating" can be on. supabase-js 2.45.4 (auth-js 2.65.0) copies every field of updateUser into
+ * the PUT /user body, so current_password reaches the server although the docs list a newer version; the live test after deploy proves it.
+ * The button stays disabled until all three boxes are filled and the two new passwords match. Server refusals are shown as sent. SIGN OUT OTHER DEVICES uses supabase.auth.signOut({scope:"others"}) and the
+ * "everywhere" button uses scope "global" (supabase-js docs, auth.signOut). Those two are the quick answer to "I think someone has my password".
+ * Minimum 8 characters is a house rule; the strength hint is only advice (length and mixed case and digits), not a guarantee.
+ * Last sign-in comes from profiles.last_login, stamped by the record_login() database function at sign-in.
+ */
+function accountPage(){
+  const p=S.me.p||{};
+  const ACC={admin:"Admin (everything)",purchaser:"Purchaser (logs orders and edits data)",site_staff:"Site staff (their own sites only)"},SHORT={admin:"Admin",purchaser:"Purchaser",site_staff:"Site staff"};
+  const ten=tenure(p.employment_date),row=(l,v)=>`<tr><td class="m" style="width:40%">${l}</td><td>${H(v||"-")}</td></tr>`;
+  const sites=role==="site_staff"?(S.sites.length?S.sites.map(s=>`<span class="pill on" style="margin:2px">${H(s.name)}</span>`).join(" "):'<span class="m">No sites assigned yet. Ask an admin.</span>'):'<span class="m">All sites</span>';
+  $("#app").innerHTML=I("Your details, your password and where you are signed in. Only an admin can change your details.")+
+  `<div class="card"><div class="hero"><span class="av big">${H(ini(S.me.name||S.me.username))}</span><div><h2 style="margin:0">${H(S.me.name||"Your account")}</h2><div class="m">${H(p.position||"")}${p.position&&ten?" · ":""}${ten?H(ten)+" here":""}</div><span class="pill ${role==="admin"?"adm":""}">${H(SHORT[role]||role)}</span></div></div></div>
+  <div class="card"><h2>Your details</h2><table>${row("Username",S.me.username)}${row("Position",p.position)}${row("Employed since",p.employment_date)}${row("Access",ACC[role]||role)}${row("Last sign-in",p.last_login?new Date(p.last_login).toLocaleString():"")}${row("User ID",S.me.id)}</table></div>
+  <div class="card"><h2>Sites you can use</h2><div>${sites}</div></div>
+  <div class="card"><h2>Change password</h2><div class="g" data-enter="#cp"><label>Current password<input id="p0" type="password" autocomplete="current-password"></label><label>New password<input id="p1" type="password" autocomplete="new-password"></label><label>Type it again<input id="p2" type="password" autocomplete="new-password"></label></div><p class="m">At least 8 characters. <b id="pm"></b></p><p><button class="pri" id="cp" disabled>Change password</button></p></div>
+  <div class="card"><h2>Where you are signed in</h2><p class="m">If you think someone else has your password, change it above, then sign out everywhere.</p><p><button id="so">Sign out other devices</button> <button id="sg">Sign out everywhere</button></p></div>
+  <div class="card"><h2>Two-step verification</h2><p class="m">Not set up yet. This is planned: after your password you will be asked for a second code, so a stolen password alone cannot get in.</p></div>`;
+  const chk=()=>{const v=$("#p1").value;$("#cp").disabled=!($("#p0").value&&v.length>=8&&v===$("#p2").value);
+    const st=!v?["",""]:v.length<8?["Too short","var(--d)"]:(v.length>=12&&/[a-z]/.test(v)&&/[A-Z]/.test(v)&&/\d/.test(v)?["Strong","var(--a)"]:["OK. Longer with capitals and numbers is stronger","var(--w)"]);
+    $("#pm").textContent=st[0];$("#pm").style.color=st[1]};
+  $("#p0").oninput=chk;$("#p1").oninput=chk;$("#p2").oninput=chk;
+  $("#cp").onclick=async()=>{$("#cp").disabled=true;const{error}=await sb.auth.updateUser({password:$("#p1").value,current_password:$("#p0").value});
+    if(error){msg(error.message,1);chk();return}
+    msg("Password changed.");$("#p0").value="";$("#p1").value="";$("#p2").value="";chk()};
+  $("#so").onclick=async()=>{if(!await ask("Sign out of other devices?","Anyone signed in as you on another phone or computer will have to sign in again. This device stays signed in.",{ok:"Sign out others",safe:true}))return;
+    const{error}=await sb.auth.signOut({scope:"others"});error?msg(error.message,1):msg("Other devices were signed out.")};
+  $("#sg").onclick=async()=>{if(!await ask("Sign out everywhere?","Every device, including this one, will be signed out.",{ok:"Sign out everywhere",safe:true}))return;
+    await sb.auth.signOut({scope:"global"});location.href="index.html"};
+}
+start("account",accountPage);
+</script>
+</body>
+</html>
