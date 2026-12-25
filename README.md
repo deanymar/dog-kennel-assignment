@@ -1,0 +1,32 @@
+# Dog Kennel Assignment
+
+Kennel assignment app for The Dog Stop. Plain HTML, CSS and JavaScript on GitHub Pages, with a Supabase database. Separate from the order tracker (`deanymar/dog-stop-inventory`) and its Supabase project.
+
+## Where things are
+- **Supabase project:** Dog Kennel Assignment (`mdrmtmlysnpugejpkyzc`, us-east-2). Its URL is in `config.js`.
+- **Pages:** `people.html` (staff and roles), `account.html` (sign-in and account).
+- **Shared code:** `app.js` (helpers used by every page), `style.css` (look and feel), `config.js` (project URL and publishable key only).
+- **Rules:** `CLAUDE.md` (working rules), `CONTRIBUTING.md` (branches and deploys), `DESIGN.md` (visual rules).
+- **Database:** `supabase/migrations/` (plain SQL, applied in order). `supabase/SECURITY_REVIEW.md` (security checks and fixes).
+
+## Status (Dec 25, 2026)
+- [x] Project created in Supabase.
+- [x] Core people and admin tables with row-level security (migration 001).
+- [x] Anonymous access and dangerous table privileges removed (migration 002).
+- [x] Security advisor: no lints.
+- [ ] Copied pages tested against the new project. Their links to order-tracker pages still need removing.
+- [ ] First admin account created.
+- [ ] Role tests for admin, purchaser and site_staff.
+- [ ] Kennel tables designed (waiting on Dean's data description).
+
+## Decisions
+| # | Date | Decision |
+|---|---|---|
+| K1 | Dec 25 2026 | Separate Supabase project and repo from the order tracker. No shared data. |
+| K2 | Dec 25 2026 | People and access use the same roles as the order tracker: admin, purchaser, site_staff. |
+| K3 | Dec 25 2026 | Database structure is copied; no rows are. Staff re-created in the new project. |
+| K4 | Dec 25 2026 | Anonymous role gets no table access. Row-level security is the real protection. |
+
+## Working notes
+- Every database change is a numbered migration in `supabase/migrations/`, added to git on the day it is applied.
+- Keep this README current: update Status and Decisions in the same change as the work.
