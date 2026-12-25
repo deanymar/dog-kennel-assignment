@@ -1,0 +1,8 @@
+# WHAT: Who must review changes to which files.
+# WHY: Stops anyone else's change to security-sensitive files landing without Dean's review. Dean is the only collaborator today.
+# SOURCE: docs/GITHUB_SECURITY.md; CONTRIBUTING.md section 8. Added Dec 25 2026.
+
+*                       @deanymar
+/supabase/              @deanymar
+/config.js              @deanymar
+/.github/               @deanymar
