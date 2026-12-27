@@ -121,7 +121,7 @@ function dogBlock(site,H2,n){
   b.use=async(x,sib)=>{
     H2.all().filter(y=>y.from===b).forEach(H2.drop);
     b.dogId=x.dog_id;b.filed=x;b.photo=null;b.uploaded="";b.face();q(".ci-n").value=x.first_name;q(".ci-l").value=x.last_name||"";q(".ci-b").value=x.date_of_birth||"";
-    q(".ci-f").value=x.feeding_id||"";q(".ci-m").checked=!!x.needs_medicine;showAge();
+    q(".ci-f").value=x.feeding_id||"";q(".ci-m").checked=!!x.needs_medicine;showAge();H2.label();
     q(".ci-found").innerHTML=`<p>${sib?"Sibling, added from the file.":"Returning dog: details filled from the file."}</p>${sib?"":`<button type="button" class="ci-new" ${id("ci-new")}>Not this dog</button>`}`;
     if(!sib)q(".ci-new").onclick=()=>{forget();q(".ci-found").innerHTML="";q(".ci-l").focus()};
     if(sib)return b.link(true);
@@ -137,7 +137,7 @@ function dogBlock(site,H2,n){
   const list=()=>{q(".ci-found").innerHTML=b.found.map((x,k)=>{const used=H2.all().some(z=>z!==b&&z.dogId===x.dog_id);return `<button type="button" data-n="${k}" ${x.in_kennel||used?"disabled":""}><b>${H([x.first_name,x.last_name].filter(Boolean).join(" "))}</b><span>${x.in_kennel?"Checked in now":used?"Already on this form":[x.date_of_birth?"Born "+day(x.date_of_birth):"",x.last_visit?"Last visit "+day(x.last_visit):""].filter(Boolean).join(" · ")||"On file"}</span></button>`}).join("");
     q(".ci-found").querySelectorAll("[data-n]").forEach(k=>k.onclick=()=>b.use(b.found[+k.dataset.n]))};
   q(".ci-n").oninput=()=>{
-    H2.err("");
+    H2.err("");H2.label();
     const name=q(".ci-n").value.trim(),seq=++b.typed;clearTimeout(b.timer);
     if(b.dogId)forget();   /* a different name is a different dog */
     if(name.length<2){b.found=[];return list()}
@@ -147,7 +147,7 @@ function dogBlock(site,H2,n){
   b.focus=()=>q(".ci-n").focus();
   b.filled=()=>!!(b.photo||[".ci-n",".ci-l",".ci-b",".ci-f"].some(s=>q(s).value));
   b.save=()=>({v:[".ci-n",".ci-l",".ci-b",".ci-f"].map(s=>q(s).value),med:q(".ci-m").checked,dogId:b.dogId,filed:b.filed,photo:b.photo,linked:b.linked});
-  b.load=k=>{[".ci-n",".ci-l",".ci-b",".ci-f"].forEach((s,i)=>q(s).value=k.v[i]);q(".ci-m").checked=k.med;b.dogId=k.dogId;b.filed=k.filed;b.photo=k.photo;showAge();b.link(k.linked);b.face()};
+  b.load=k=>{[".ci-n",".ci-l",".ci-b",".ci-f"].forEach((s,i)=>q(s).value=k.v[i]);q(".ci-m").checked=k.med;b.dogId=k.dogId;b.filed=k.filed;b.photo=k.photo;showAge();b.link(k.linked);b.face();H2.label()};
   b.data=()=>({dog_id:b.dogId,first_name:b.name(),last_name:q(".ci-l").value.trim(),date_of_birth:q(".ci-b").value||null,feeding_id:q(".ci-f").value||null,needs_medicine:q(".ci-m").checked,photo_path:b.uploaded||null});
   b.face();return b;
 }
@@ -162,19 +162,26 @@ async function openCheckIn(kennelId,join){
   const d=document.createElement("div");d.className="ov";
   /* Laid out like the dog card (a driver's license): photo on the left, the boxes to fill in on the right. */
   d.innerHTML=`<div class="mod ci dl" role="dialog" aria-modal="true" aria-labelledby="ci-h" data-enter="#ci-save"><div class="dl-top"><span>The Dog Stop</span><b id="ci-h">${join?"Add sibling to":"Check in to"} ${H(title(i))}</b></div>
+    <div class="dl-tabs" role="tablist"><span id="ci-tabs"></span><button type="button" id="ci-add">+ Add sibling</button></div>
     <div id="ci-dogs"></div>
-    <div class="ci-stay ci-body"><button type="button" id="ci-add">+ Add sibling</button>
+    <div class="ci-stay ci-body">
     <label>Check-in<input id="ci-in" type="datetime-local" value="${localNow()}"></label>
     <div class="ci-two"><label>Check-out date<input id="ci-out" type="date" min="${localNow().slice(0,10)}"></label><label>Check-out time<input id="ci-outt" type="time"></label></div>
     <label>Brought<textarea id="ci-items" rows="2" maxlength="1000" spellcheck="true" lang="en" autocapitalize="sentences" placeholder="Bed, blue leash, own food"></textarea></label>
     <p class="l-err" id="ci-err" role="alert"></p>
     <div class="mb"><button type="button" id="ci-cancel">Cancel</button><button type="button" class="pri" id="ci-save">Check in</button></div></div></div>`;
   document.body.appendChild(d);
-  const q=s=>d.querySelector(s);let blocks=[],busy=false,done=false,made=0,last=null;
+  const q=s=>d.querySelector(s);let blocks=[],busy=false,done=false,made=0,active=null;
+  /* One tab per dog, named after it. Only the chosen dog's boxes are on screen; the stay boxes below are shared. */
+  const tabs=()=>{if(!blocks.includes(active))active=blocks[0];
+    q("#ci-tabs").innerHTML=blocks.map((b,n)=>`<button type="button" role="tab" data-t="${n}" aria-selected="${b===active}">${H(b.name()||(n||join?"Sibling":"New dog"))}</button>`).join("");
+    q("#ci-tabs").querySelectorAll("button").forEach(x=>x.onclick=()=>show(blocks[+x.dataset.t]));
+    blocks.forEach(b=>b.el.hidden=b!==active)};
+  const show=b=>{active=b;tabs()};
   const err=t=>{q("#ci-err").textContent=t;if(t)q("#ci-err").scrollIntoView({block:"nearest"})};
   const room2=()=>{q("#ci-add").hidden=blocks.length>=room;q("#ci-save").textContent=blocks.length>1?`Check in ${blocks.length} dogs`:"Check in"};
-  const hooks={here:there.map(x=>x.dog_id),err,all:()=>blocks,
-    drop:b=>{blocks.filter(x=>x.from===b).forEach(hooks.drop);clearTimeout(b.timer);blocks=blocks.filter(x=>x!==b);b.el.remove();room2()},
+  const hooks={here:there.map(x=>x.dog_id),err,all:()=>blocks,label:tabs,
+    drop:b=>{blocks.filter(x=>x.from===b).forEach(hooks.drop);clearTimeout(b.timer);blocks=blocks.filter(x=>x!==b);b.el.remove();room2();tabs()},
     add:(dog,from)=>{if(blocks.length>=room)return null;const b=dogBlock(site,hooks,made++);b.from=from||null;blocks.push(b);q("#ci-dogs").appendChild(b.el);
       const rm=b.el.querySelector(".ci-rm");if(rm)rm.onclick=()=>hooks.drop(b);
       const un=b.el.querySelector(".ci-unlink");if(un)un.onclick=async()=>{
@@ -182,7 +189,7 @@ async function openCheckIn(kennelId,join){
         if(!await ask(`Remove ${name} as a sibling for good?`,`${name} stays on file but will no longer be added with the others. To link them again, check them in together.`,{ok:"Remove permanently"}))return;
         const r=await sb.rpc("remove_sibling",{p_site_id:site,p_dog_id:id});if(r.error)return err(dogError(r.error));
         hooks.drop(b);msg(`${name} is no longer a sibling.`)};
-      if(dog)b.use(dog,true);room2();return b}};
+      if(dog)b.use(dog,true);room2();tabs();return b}};
   const STAY=["#ci-in","#ci-out","#ci-outt","#ci-items"];
   const close=()=>{
     blocks.forEach(b=>clearTimeout(b.timer));
@@ -195,9 +202,8 @@ async function openCheckIn(kennelId,join){
   q("#ci-cancel").onclick=()=>{done=true;close()};
   /* Clicking outside closes too. Both ends of the click must be outside, so selecting text and letting go outside does not. */
   let downOut=false;d.onpointerdown=e=>{downOut=e.target===d};d.onclick=e=>{if(e.target===d&&downOut&&!busy)close()};
-  /* A picture goes to the dog it was dropped on, or else the one last worked on. */
-  const blockAt=t=>blocks.find(b=>b.el.contains(t))||(blocks.includes(last)?last:blocks[0]);
-  d.addEventListener("focusin",e=>{last=blocks.find(b=>b.el.contains(e.target))||last});
+  /* A picture goes to the dog on screen. */
+  const blockAt=()=>active||blocks[0];
   const paste=e=>{
     const items=[...(e.clipboardData&&e.clipboardData.items||[])],pic=items.find(i=>i.kind==="file"&&/^image\//.test(i.type));
     const typing=/^(INPUT|TEXTAREA)$/.test(e.target.tagName),text=e.clipboardData&&e.clipboardData.getData("text/plain");
@@ -213,10 +219,10 @@ async function openCheckIn(kennelId,join){
     const file=[...e.dataTransfer.files].find(f=>/^image\//.test(f.type));
     if(file)return blockAt(e.target).take(file);
     err(e.dataTransfer.files.length?"That file is not a picture.":"Only a link came through, not the picture. Copy the image and paste it, or save it first and drag the file.")};
-  q("#ci-add").onclick=()=>{const b=hooks.add(null,null);if(b){const l=blocks[0].el.querySelector(".ci-l").value||(there[0]&&there[0].last_name)||"";b.el.querySelector(".ci-l").value=l;b.focus()}};
+  q("#ci-add").onclick=()=>{const b=hooks.add(null,null);if(b){show(b);const l=blocks[0].el.querySelector(".ci-l").value||(there[0]&&there[0].last_name)||"";b.el.querySelector(".ci-l").value=l;b.focus()}};
   q("#ci-save").onclick=async()=>{
     if(busy)return;const at=q("#ci-in").value,out=q("#ci-out").value;
-    const empty=blocks.find(b=>!b.name());if(empty){empty.focus();return err(blocks.length>1?"Enter each pet's name, or remove the extra one.":"Enter the pet's name.")}
+    const empty=blocks.find(b=>!b.name());if(empty){show(empty);empty.focus();return err(blocks.length>1?"Enter each pet's name, or remove the extra one.":"Enter the pet's name.")}
     if(!at)return err("Enter the check-in date and time.");
     if(out&&out<at.slice(0,10))return err("Check-out is before check-in.");
     busy=true;q("#ci-save").disabled=true;err("");
@@ -246,5 +252,5 @@ async function openCheckIn(kennelId,join){
         if(d.isConnected&&!first.name()&&free.length){first.use(free[0],true);free.slice(1).forEach(y=>hooks.add(y,null))}}
     }
   }
-  room2();if(blocks[0])blocks[0].focus();
+  room2();if(blocks[0]){show(blocks[0]);blocks[0].focus()}
 }

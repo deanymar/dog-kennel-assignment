@@ -27,6 +27,7 @@ Owner: Dean (pricing/data analyst, strong SQL, not a full-time web dev). Explain
 - Never put a secret in any file. Only the publishable key goes in `config.js`.
 - Escape user and database text with `H()`. Errors go through `nice()` in plain English.
 - Every file starts with a WHAT / WHY / SOURCE header with a date tag.
+- Every change a user can see also updates the How to use steps in `tour.js` (Dean, Dec 27 2026).
 
 ## Git
 - Never commit straight to `main`. Branches `<type>/<kebab-name>`. Conventional Commit messages. Squash-merge.
