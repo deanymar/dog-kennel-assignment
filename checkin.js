@@ -62,7 +62,7 @@ async function openCheckIn(kennelId){
   /* Laid out like the dog card (a driver's license): photo on the left, the boxes to fill in on the right. */
   d.innerHTML=`<div class="mod ci dl" role="dialog" aria-modal="true" aria-labelledby="ci-h" data-enter="#ci-save"><div class="dl-top"><span>The Dog Stop</span><b id="ci-h">Check in to ${H(title(i))}</b></div>
     <div class="dl-in"><div class="dl-ph"><button type="button" id="ci-pic" class="ci-pic" aria-label="Add a photo"></button><input id="ci-file" type="file" accept="image/*" hidden>
-      <small id="ci-no">New dog</small><p class="ci-hint">Click to choose, or paste a picture</p><button type="button" id="ci-paste" class="ci-paste">Paste photo</button></div>
+      <small id="ci-no">New dog</small><p class="ci-hint">Click to choose, drag a picture here, or paste it</p><button type="button" id="ci-paste" class="ci-paste">Paste photo</button></div>
     <div class="ci-body">
     <label class="ci-name">Pet name<input id="ci-name" type="text" maxlength="60" autocomplete="off" autocapitalize="words"></label>
     <div id="ci-found" class="ci-found" aria-live="polite"></div>
@@ -108,6 +108,15 @@ async function openCheckIn(kennelId){
     if(pic&&!(typing&&text)){e.preventDefault();return take(pic.getAsFile())}
     if(!typing&&text)q("#ci-err").textContent="That was text or a link, not a picture. Right-click the picture and choose Copy image."};
   document.addEventListener("paste",paste);
+  /* Drag and drop, anywhere while the card is open. Without preventDefault the browser would leave the page to show the file. */
+  const dragging=e=>[...e.dataTransfer.types].some(t=>t==="Files"||t==="text/uri-list");
+  const hot=on=>q("#ci-pic").classList.toggle("hot",on);
+  d.ondragover=e=>{if(!dragging(e))return;e.preventDefault();e.dataTransfer.dropEffect="copy";hot(true)};
+  d.ondragleave=e=>{if(!d.contains(e.relatedTarget))hot(false)};
+  d.ondrop=e=>{if(!dragging(e))return;e.preventDefault();hot(false);
+    const file=[...e.dataTransfer.files].find(f=>/^image\//.test(f.type));
+    if(file)return take(file);
+    q("#ci-err").textContent=e.dataTransfer.files.length?"That file is not a picture.":"Only a link came through, not the picture. Copy the image and paste it, or save it first and drag the file."};
   /* Phones have no Ctrl+V: this button reads the clipboard after the phone asks permission. */
   if(!(navigator.clipboard&&navigator.clipboard.read))q("#ci-paste").hidden=true;
   q("#ci-paste").onclick=async()=>{

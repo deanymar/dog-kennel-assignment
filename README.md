@@ -59,7 +59,7 @@ Kennel assignment app for The Dog Stop. Plain HTML, CSS and JavaScript on GitHub
 | K15 | Dec 27 2026 | Click an empty kennel to check a dog in, on a blank card laid out like the dog card (a driver's license). Typing the name of a dog already on file fills in its last name, birthday, feeding and medicine; everything can be changed. One dog per kennel for now. |
 | K16 | Dec 27 2026 | Admins, and staff at their own facilities, can check in and mark picked up. Pickup asks first and takes the time from the database. |
 | K17 | Dec 27 2026 | A How to use button walks through the real screens step by step. Nothing can be changed while it runs. |
-| K18 | Dec 27 2026 | A dog photo can be chosen or pasted at check-in. Photos are private and shrunk before upload. Clicking outside the check-in card closes it and keeps what was typed; Cancel clears it. |
+| K18 | Dec 27 2026 | A dog photo can be chosen, dragged in or pasted at check-in. Photos are private and shrunk before upload. Clicking outside the check-in card closes it and keeps what was typed; Cancel clears it. |
 
 ## Working notes
 - Every database change is a numbered migration in `supabase/migrations/`, added to git on the day it is applied.

@@ -64,7 +64,7 @@ line shows what they lined up with. Off: they stay exactly where you let go. Hol
 
 ### Photos and closing the check-in card
 
-- Click the photo box to choose a file, or copy a picture and press Ctrl+V (Cmd+V). Phones use **Paste photo**.
+- Click the photo box to choose a file, drag a picture onto the card, or copy a picture and press Ctrl+V (Cmd+V). Phones use **Paste photo**.
 - The picture is shrunk to 900 pixels and saved in the private bucket `dog-photos` when you press Check in.
 - Click outside the card to close it. What you typed comes back when you click that kennel again. **Cancel** clears it.
 
