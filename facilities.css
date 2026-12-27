@@ -7,7 +7,7 @@
 body.ds{
   --red:#AF192B;--red-dark:#8C1121;--gold:#DCB768;--ink:#252328;--mute:#686368;--line:#E5E0DC;--line-strong:#686368;
   --bg:#F6F5F3;--card:#FFFFFF;--surface:#FFFFFF;--red-tint:#FBE8EA;--a:#AF192B;--d:#991B1B;--w:#854D0E;--focus:#1664C0;
-  --ok:#166534;--warn-bg:#FEF3C7;--info:#1E40AF;--info-bg:#DBEAFE;--header-subtext:#FFE9EA;--off-bg:#EEEBE7;--off-ink:#625C56;--neutral:#57534E;--neutral-bg:#E7E5E4;--leaving:#22C55E;--leaving-ink:#052E16;
+  --vip-accent:#B78B3D;--vip-tint:#F6EAD4;--vip-text:#7E5311;--ok:#166534;--warn-bg:#FEF3C7;--info:#1E40AF;--info-bg:#DBEAFE;--header-subtext:#FFE9EA;--off-bg:#EEEBE7;--off-ink:#625C56;--neutral:#57534E;--neutral-bg:#E7E5E4;--leaving:#22C55E;--leaving-ink:#052E16;
   color-scheme:light;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.5;
 }
 body.ds *{box-sizing:border-box}
@@ -175,6 +175,19 @@ body.ds .dl-code{position:relative;min-height:0;padding:0;border:0;border-bottom
 .dl-code:hover .dl-tip,.dl-code:focus .dl-tip{visibility:visible}
 @media(max-width:420px){.dl-in{grid-template-columns:104px minmax(0,1fr);gap:12px;padding:12px}.dl dl{gap:6px 8px}}
 /* Check-in form, pickup button and the How to use walkthrough. [Dec 27 2026] */
+/* VIP: gold, always with the word (DESIGN.md C2, C4). On the kennel it sits bottom left, clear of OUT and LATE. */
+.l-vip{position:absolute;bottom:2px;left:2px;background:var(--vip-tint);color:var(--vip-text);border:1px solid var(--vip-accent);font-size:10px;font-weight:800;line-height:1;padding:2px 3px;border-radius:4px;pointer-events:none}
+/* Phone kennels are too small for the word without hiding the number: a gold diamond. The card says VIP. */
+@media(max-width:600px){.l-vip{font-size:0;width:6px;height:6px;padding:0;bottom:2px;left:2px;background:var(--gold);border-color:var(--ink);border-radius:0;transform:rotate(45deg)}}
+body.ds .mod.ci label.ci-vip{flex-direction:row;justify-content:flex-start;align-items:center;align-self:flex-start;gap:10px}
+.vip{display:inline-block;background:var(--vip-tint);color:var(--vip-text);border:1px solid var(--vip-accent);border-radius:5px;padding:0 6px;font-size:13px;font-weight:800;letter-spacing:.04em;vertical-align:middle}
+/* An on/off switch: a real checkbox, drawn as a track and knob. The label is the 44px tap target. */
+body.ds label.sw,label.sw{display:inline-flex;flex-direction:row;align-items:center;gap:10px;min-height:44px;margin:0;cursor:pointer;position:relative}
+body.ds .sw input,.sw input{position:absolute;opacity:0;width:44px;height:44px;min-height:0;margin:0}
+.sw i{width:44px;height:24px;border-radius:12px;background:var(--line-strong);position:relative;flex:none;pointer-events:none}
+.sw i::after{content:"";position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:var(--surface)}
+.sw input:checked+i{background:var(--vip-text)}.sw input:checked+i::after{left:22px}
+.sw input:focus-visible+i{outline:3px solid var(--focus);outline-offset:2px}
 /* Leaving today: a thick green border and a small tag, so it does not depend on colour alone. */
 .l-it.leaving{border:0;outline:5px solid var(--leaving);outline-offset:-3px;z-index:3}
 .l-out{position:absolute;top:2px;right:2px;background:var(--leaving);color:var(--leaving-ink);font-size:10px;font-weight:800;line-height:1;padding:3px 4px;border-radius:4px;pointer-events:none}

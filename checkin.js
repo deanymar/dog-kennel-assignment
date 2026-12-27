@@ -1,7 +1,7 @@
 /*
  * FILE: checkin.js = putting a dog in a kennel (check-in form on an empty kennel) and taking it out (pickup from its card).
  * WHY: Dean asked to create the dog on the kennel itself, and to stamp the pickup time from the card.
- * READS: feeding, find_dogs (dogs already on file). WRITES: the functions check_in_together (011), check_out, set_check and leave_today (008-011) and new photos in the
+ * READS: feeding, find_dogs (dogs already on file). WRITES: the functions check_in_together (011), check_out, set_check, leave_today and set_vip (008-013) and new photos in the
  * private bucket dog-photos (009). No direct table writes.
  * LOADED BY: index.html and facility.html, before facilities.js, which calls openCheckIn and pickUp.
  * SOURCE: Dean's request, Dec 27 2026. Decisions K15 and K16.
@@ -57,6 +57,15 @@ async function pickUp(d,cell){
   if(SITE&&SITE.site_id===site&&mode==="view"){cardHide();loadCounts();if(await loadLayout()&&mode==="view")draw()}
 }
 
+/* The VIP switch on the card. The flag belongs to the dog, so it is still on at the next visit. */
+async function setVip(d,box){
+  const site=SITE&&SITE.site_id,on=box.checked,id=d.kennel_id,stay=d.stay_id;box.disabled=true;
+  const r=await sb.rpc("set_vip",{p_stay_id:stay,p_vip:on});
+  if(r.error){box.checked=!on;box.disabled=false;return msg(dogError(r.error),1)}
+  msg(`${d.first_name} is ${on?"now":"no longer"} VIP.`);
+  if(SITE&&SITE.site_id===site&&mode==="view"&&await loadLayout()&&mode==="view"){draw();if(!window.redraw){cardShow(id);pinned=true;cardTab("info",stay)}}
+}
+
 /* Make today the check-out day (owner came early, or no date was given), which brings up the checklist.
  * Dogs sharing a kennel keep the same dates, so the others move to today with this one. */
 const andList=a=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+" and "+a[a.length-1];
@@ -100,7 +109,8 @@ function dogBlock(site,H2,n){
     <div class="ci-two"><label>Last name<input ${id("ci-last")} class="ci-l" type="text" maxlength="60" autocomplete="off" autocapitalize="words"></label>
       <label><span>Born <b ${id("ci-age")} class="ci-age"></b></span><input ${id("ci-born")} class="ci-b" type="date" max="${localNow().slice(0,10)}"></label></div>
     <div class="ci-two ci-feedrow"><label>Feeding<select ${id("ci-feed")} class="ci-f"><option value="">Not entered</option>${FEEDING.map(f=>`<option value="${f.feeding_id}">${H(f.code+" - "+f.description)}</option>`).join("")}</select></label>
-      <label class="ci-med"><input ${id("ci-med")} class="ci-m" type="checkbox">Needs medicine</label></div></div>`;
+      <label class="ci-med"><input ${id("ci-med")} class="ci-m" type="checkbox">Needs medicine</label></div>
+    <label class="ci-vip sw"><input ${id("ci-vip")} class="ci-v" type="checkbox" role="switch"><i aria-hidden="true"></i>VIP</label></div>`;
   const q=s=>el.querySelector(s);
   const b={el,dogId:null,filed:null,photo:null,uploaded:"",from:null,preview:"",typed:0,timer:0,found:[],linked:false};
   /* A sibling that came from the file can be left out this time (Not this time) or unlinked for good. */
@@ -125,12 +135,12 @@ function dogBlock(site,H2,n){
       H2.err("No picture has been copied.")}catch(e){H2.err("The browser did not allow pasting. Choose the photo instead.")}};
   q(".ci-b").oninput=showAge;
   /* Forget the dog picked from the file, and the siblings that came with it. */
-  const forget=()=>{b.dogId=null;b.filed=null;b.link(false);H2.all().filter(x=>x.from===b).forEach(H2.drop);b.face();for(const s of[".ci-l",".ci-b",".ci-f"])q(s).value="";q(".ci-m").checked=false;showAge()};
+  const forget=()=>{b.dogId=null;b.filed=null;b.link(false);H2.all().filter(x=>x.from===b).forEach(H2.drop);b.face();for(const s of[".ci-l",".ci-b",".ci-f"])q(s).value="";q(".ci-m").checked=false;q(".ci-v").checked=false;showAge()};
   /* A returning dog: take its details from the file (everything stays editable), then bring its siblings. */
   b.use=async(x,sib)=>{
     H2.all().filter(y=>y.from===b).forEach(H2.drop);
     b.dogId=x.dog_id;b.filed=x;b.photo=null;b.uploaded="";b.face();q(".ci-n").value=x.first_name;q(".ci-l").value=x.last_name||"";q(".ci-b").value=x.date_of_birth||"";
-    q(".ci-f").value=x.feeding_id||"";q(".ci-m").checked=!!x.needs_medicine;showAge();H2.label();
+    q(".ci-f").value=x.feeding_id||"";q(".ci-m").checked=!!x.needs_medicine;q(".ci-v").checked=!!x.vip;showAge();H2.label();
     q(".ci-found").innerHTML=`<p>${sib?"Sibling, added from the file.":"Returning dog: details filled from the file."}</p>${sib?"":`<button type="button" class="ci-new" ${id("ci-new")}>Not this dog</button>`}`;
     if(!sib)q(".ci-new").onclick=()=>{forget();q(".ci-found").innerHTML="";q(".ci-l").focus()};
     if(sib)return b.link(true);
@@ -154,10 +164,10 @@ function dogBlock(site,H2,n){
       if(r.error)return H2.err(dogError(r.error));b.found=await signPhotos(r.data||[]);if(seq===b.typed&&el.isConnected&&!b.dogId)list()},250)};
   b.name=()=>q(".ci-n").value.trim();
   b.focus=()=>q(".ci-n").focus();
-  b.filled=()=>!!(b.photo||[".ci-n",".ci-l",".ci-b",".ci-f"].some(s=>q(s).value));
-  b.save=()=>({v:[".ci-n",".ci-l",".ci-b",".ci-f"].map(s=>q(s).value),med:q(".ci-m").checked,dogId:b.dogId,filed:b.filed,photo:b.photo,linked:b.linked});
-  b.load=k=>{[".ci-n",".ci-l",".ci-b",".ci-f"].forEach((s,i)=>q(s).value=k.v[i]);q(".ci-m").checked=k.med;b.dogId=k.dogId;b.filed=k.filed;b.photo=k.photo;showAge();b.link(k.linked);b.face();H2.label()};
-  b.data=()=>({dog_id:b.dogId,first_name:b.name(),last_name:q(".ci-l").value.trim(),date_of_birth:q(".ci-b").value||null,feeding_id:q(".ci-f").value||null,needs_medicine:q(".ci-m").checked,photo_path:b.uploaded||null});
+  b.filled=()=>!!(b.photo||q(".ci-v").checked||[".ci-n",".ci-l",".ci-b",".ci-f"].some(s=>q(s).value));
+  b.save=()=>({v:[".ci-n",".ci-l",".ci-b",".ci-f"].map(s=>q(s).value),med:q(".ci-m").checked,vip:q(".ci-v").checked,dogId:b.dogId,filed:b.filed,photo:b.photo,linked:b.linked});
+  b.load=k=>{[".ci-n",".ci-l",".ci-b",".ci-f"].forEach((s,i)=>q(s).value=k.v[i]);q(".ci-m").checked=k.med;q(".ci-v").checked=k.vip;b.dogId=k.dogId;b.filed=k.filed;b.photo=k.photo;showAge();b.link(k.linked);b.face();H2.label()};
+  b.data=()=>({dog_id:b.dogId,first_name:b.name(),last_name:q(".ci-l").value.trim(),date_of_birth:q(".ci-b").value||null,feeding_id:q(".ci-f").value||null,needs_medicine:q(".ci-m").checked,vip:q(".ci-v").checked,photo_path:b.uploaded||null});
   b.face();return b;
 }
 

@@ -113,11 +113,18 @@ driver's license: photo on the left, details on the right. A full kennel also sh
 | On the card | Comes from |
 |---|---|
 | Name, born, photo, medicine flag | `dogs` |
+| VIP (switch on the card and check-in form; the kennel says VIP) | `dogs.vip` |
 | Feeding code (hover it for the meaning) | `dogs.feeding_id` to `feeding`: 1 SID, 2 BID, 3 TID, 4 FF |
 | Check-in and check-out | `stays`, the planned dates. "late" shows once the check-out date has passed |
 | Arrived and picked up | `stays`, the actual times. A dog is in the kennel from arrival until pickup |
 
 The view `kennel_dogs` joins these. Test dogs: `supabase/test_dogs.sql` (how to remove them is at the top of that file).
+
+**VIP:** turn on the switch on the check-in form or the dog's card. The kennel says VIP (a gold diamond on a phone).
+
+![A VIP kennel and its card](images/vip-card.png)
+![VIP on the check-in form](images/vip-form.png)
+![VIP on a phone](images/vip-phone.png)
 
 ### Check in and pickup
 
