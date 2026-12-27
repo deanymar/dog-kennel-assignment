@@ -120,6 +120,12 @@ driver's license: photo on the left, details on the right. A full kennel also sh
 
 The view `kennel_dogs` joins these. Test dogs: `supabase/test_dogs.sql` (how to remove them is at the top of that file).
 
+**VIP:** turn on the switch on the check-in form or the dog's card. The kennel says VIP (a gold diamond on a phone).
+
+![A VIP kennel and its card](images/vip-card.png)
+![VIP on the check-in form](images/vip-form.png)
+![VIP on a phone](images/vip-phone.png)
+
 ### Check in and pickup
 
 **Check in:** on the saved layout, click an empty kennel. A blank card opens, laid out like the dog card. Type the pet's name; a dog already on file is offered underneath, and picking it
