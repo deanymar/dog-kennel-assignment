@@ -183,7 +183,6 @@ body.ds .dl-code{position:relative;min-height:0;padding:0;border:0;border-bottom
 .dl-tabs{display:flex;flex-wrap:wrap;gap:4px;padding:8px 14px 0;border-bottom:1px solid var(--line)}
 .dl-tabs [hidden],.ci-dog[hidden]{display:none!important}
 body.ds .dl-tabs button.out::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--leaving);margin-right:6px}
-body.ds .dl-tabs button.of{border-bottom-color:var(--line-strong);color:var(--ink)}
 body.ds .dl-tabs button.dl-add,body.ds .dl-tabs button#ci-add{margin-left:auto;color:var(--red-dark)}
 body.ds .dl-tabs button{padding-left:10px;padding-right:10px;border:0;border-bottom:4px solid transparent;border-radius:0;background:none;color:var(--mute);font-size:14px}
 body.ds .dl-tabs button[aria-selected=true]{border-bottom-color:var(--red);color:var(--ink)}

@@ -5,7 +5,7 @@
  *      sent to an admin. The database enforces that (migration 006), not this page.
  * READS: sites, facility_layouts, layout_items, layout_requests, layout_drafts, facility_kennel_counts, kennel_dogs (who is in each kennel), profiles (admins, for names).
  * WRITES: the functions save_layout, review_layout and delete_layout; your own row in layout_drafts; withdrawing your own request; sites (Add box).
- * LOADED BY: index.html and facility.html, after app.js, layout.js (the maths), checkin.js (check-in, pickup) and tour.js (How to use).
+ * LOADED BY: index.html, facility.html and stats.html (for the dog card), after app.js, layout.js (the maths), checkin.js (check-in, pickup) and tour.js (How to use).
  * SOURCE: Dean's requests, Dec 27 2026. Decisions K9 to K11. Patterns: restaurant floor-plan editors, and the fill handle from Excel.
  */
 /* ---------- State ----------
@@ -97,9 +97,9 @@ function route(){
 }
 /* Change screens without loading a page. */
 function go(url){history.pushState(null,"",url);route()}
-addEventListener("popstate",route);
+addEventListener("popstate",()=>{if(!window.redraw)route()});
 document.addEventListener("click",e=>{
-  const a=e.target.closest("a");if(!a||e.button||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||!S.me)return;
+  const a=e.target.closest("a");if(!a||e.button||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||!S.me||window.redraw)return;
   if(!a.matches('.fbox,.l-back,.brand,#nav a[href="index.html"]'))return;e.preventDefault();go(a.getAttribute("href"))});
 /* Show a facility from the cache at once, then check for anything newer. */
 async function openFacility(code){
@@ -154,7 +154,8 @@ function legend(items){
 }
 const stage=x=>`<div class="l-wrap"><div class="l-stage" id="stage"><div class="l-pad"><div class="l-floor" id="floor"></div></div></div>${x||""}</div>`;
 /* Redraw the current facility screen for the current mode. */
-function draw(){cardHide();document.body.classList.toggle("editing",mode==="edit");mode==="edit"?drawEdit():mode==="review"?drawReview():drawView()}
+function draw(){cardHide();if(window.redraw)return window.redraw();   /* the Today page borrows the card and redraws itself */
+  document.body.classList.toggle("editing",mode==="edit");mode==="edit"?drawEdit():mode==="review"?drawReview():drawView()}
 
 /* Read-only layout, with notices for drafts and waiting requests. */
 function drawView(){
@@ -208,6 +209,9 @@ function dogCard(dogs,i){
   const list=LIVE.list||[];
   const f=(l,v,c)=>`<div${c?` class="${c}"`:""}><dt>${l}</dt><dd>${v}</dd></div>`;
   const tabs=dogs.map(d=>`<button type="button" role="tab" data-tab="info" data-stay="${d.stay_id}"${leaving(d)?' class="out"':""}>${H(d.first_name)}</button>`).join("");
+  /* One checklist for the kennel: dogs that share it go home together, so one tick counts for each dog that is leaving. */
+  const out=dogs.filter(leaving),n=out.length&&list.length?done(out):0;
+  const checks=out.length&&list.length?`<button type="button" role="tab" data-tab="check" data-stay="all">Exit checklist <b class="dl-n">${n}/${list.length}</b></button>`:"";
   const panels=dogs.map(d=>{const name=[d.first_name,d.last_name].filter(Boolean).join(" "),pic=d.photo_url||"",o=late(d.check_out_date);
     return `<div class="dl-in" data-stay="${d.stay_id}">
     <div class="dl-ph">${pic?`<img src="${H(pic)}" alt="${H(name)}">`:`<span>No photo</span>`}<small>No. ${String(d.dog_id).padStart(5,"0")}</small></div>
@@ -217,49 +221,50 @@ function dogCard(dogs,i){
       ${f("Medicine",d.needs_medicine?'<b class="dl-med">Yes</b>':"No")}
       ${f("Check-in",H(day(d.check_in_date)))}${f("Check-out",H(day(d.check_out_date))+(d.check_out_time?", "+H(clock(d.check_out_time)):"")+(o?`<b class="dl-late">${plural(o,"day")} late</b>`:""))}
       ${f("Arrived",H(when(d.actual_check_in)))}${f("Picked up",pickCell(d))}
-      ${f("Brought",H((d.brought_items||[]).join(", ")||"Nothing"),"all")}</dl></div></div>`+
-    (list.length&&leaving(d)?`<div class="dl-check" data-stay="${d.stay_id}" hidden><h3>${H(name)}</h3>${list.map(c=>`<label><input type="checkbox" value="${c.item_id}" ${(d.checked||[]).includes(c.item_id)?"checked":""} ${canHandle()?"":"disabled"}><span>${H(c.label)}</span></label>`).join("")}
-      <p class="m">${canHandle()?"Ticking the last one checks the dog out.":"Staff tick these off."}</p></div>`:"")}).join("");
+      ${f("Brought",H((d.brought_items||[]).join(", ")||"Nothing"),"all")}</dl></div></div>`}).join("")+
+    (checks?`<div class="dl-check" data-stay="all" hidden><h3>${H(andList(out.map(d=>d.first_name)))}</h3>${list.map(c=>`<label><input type="checkbox" value="${c.item_id}" ${ticked(out,c.item_id)?"checked":""} ${canHandle()?"":"disabled"}><span>${H(c.label)}</span></label>`).join("")}
+      <p class="m">${canHandle()?out.length>1?"One checklist for the kennel. Ticking the last one checks them all out.":"Ticking the last one checks the dog out.":"Staff tick these off."}</p></div>`:"");
   return `<article class="dl"><div class="dl-top"><span>The Dog Stop</span><b>${H(title(i))}</b></div>
-    <div class="dl-tabs" role="tablist">${tabs}<button type="button" role="tab" data-tab="check" hidden></button>${canHandle()&&dogs.length<MAX_DOGS?'<button type="button" class="dl-add">+ Add sibling</button>':""}</div>${panels}</article>`;
+    <div class="dl-tabs" role="tablist">${tabs}${checks}${canHandle()&&dogs.length<MAX_DOGS?'<button type="button" class="dl-add">+ Add sibling</button>':""}</div>${panels}</article>`;
 }
-/* How many of the current steps are ticked. */
-const done=d=>(LIVE.list||[]).filter(c=>(d.checked||[]).includes(c.item_id)).length;
+/* A step counts once every dog leaving from the kennel has it. */
+const ticked=(dogs,item)=>dogs.every(d=>(d.checked||[]).includes(item));
+const done=dogs=>(LIVE.list||[]).filter(c=>ticked(dogs,c.item_id)).length;
 /* The "Picked up" box. With a checklist, pickup happens by ticking it; the button is left for when there is nothing to tick. */
 function pickCell(d){
   if(!canHandle())return H(when(d.actual_check_out));
   const n=(LIVE.list||[]).length,go=`<button type="button" class="dl-pick" data-stay="${d.stay_id}">Mark picked up</button>`;
   if(!n)return go;
   if(!leaving(d))return `<button type="button" class="dl-leave" data-stay="${d.stay_id}">Leaving today</button>`;
-  return done(d)===n?go:"Finish the checklist";
+  return done(inKennel(d.kennel_id).filter(leaving))===n?go:"Finish the checklist";
 }
-/* Show one dog's details (tab "info") or its exit checklist (tab "check"). The checklist tab follows the chosen dog. */
+/* Show one dog's details (tab "info") or its exit checklist (tab "check"). */
 function cardTab(tab,stay){
-  const a=$("#dogcard .dl"),d=a&&(LIVE.dogs||[]).find(x=>x.stay_id==stay);if(!d)return;
-  a.querySelectorAll('[data-tab="info"]').forEach(b=>b.setAttribute("aria-selected",tab==="info"&&b.dataset.stay==stay));
-  a.querySelectorAll('[data-tab="info"]').forEach(b=>b.classList.toggle("of",tab==="check"&&b.dataset.stay==stay));
-  const k=a.querySelector('[data-tab="check"]');k.hidden=!((LIVE.list||[]).length&&leaving(d));k.dataset.stay=stay;k.setAttribute("aria-selected",tab==="check");
-  k.innerHTML=`Exit checklist <b class="dl-n">${done(d)}/${(LIVE.list||[]).length}</b>`;
+  const a=$("#dogcard .dl");if(!a)return;
+  a.querySelectorAll("[data-tab]").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===tab&&b.dataset.stay==stay));
   a.querySelectorAll(".dl-in").forEach(p=>p.hidden=!(tab==="info"&&p.dataset.stay==stay));
   a.querySelectorAll(".dl-check").forEach(p=>p.hidden=!(tab==="check"&&p.dataset.stay==stay));
   const c=$("#dogcard"),r=c.getBoundingClientRect();if(r.bottom>innerHeight-8)c.style.top=Math.max(8,innerHeight-8-r.height)+"px";
 }
 /* Show the new count after a tick. */
-function cardCount(d){const n=document.querySelector(`#dogcard [data-tab="check"][data-stay="${d.stay_id}"] .dl-n`);if(n)n.textContent=done(d)+"/"+LIVE.list.length}
+function cardCount(dogs){const n=document.querySelector('#dogcard [data-tab="check"] .dl-n');if(n)n.textContent=done(dogs)+"/"+LIVE.list.length}
 let cardT=0,cardFor=null,pinned=false;   /* pinned = opened by a click, so it stays until you click away */
 const clock=t=>new Date("2000-01-01T"+t).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
+/* What the card sits beside: the kennel on the floor, or on the Today page the link that was hovered. */
+let ANCHOR=null;
+const cardAnchor=id=>itemEl(id)||(ANCHOR&&ANCHOR.isConnected&&ANCHOR.dataset.kennel===id?ANCHOR:document.querySelector(`a.kc[data-kennel="${CSS.escape(id)}"]`));
 /* Hide the card. */
 function cardHide(){clearTimeout(cardT);cardFor=null;pinned=false;const c=$("#dogcard");if(c)c.remove()}
 /* Show the card for one kennel, next to it, never off the screen. */
 function cardShow(id){
-  clearTimeout(cardT);const i=LIVE&&LIVE.items.find(x=>x.id===id),el=itemEl(id);if(!i||!el||mode!=="view"||cardFor===id)return;cardHide();cardFor=id;
+  clearTimeout(cardT);const i=LIVE&&LIVE.items.find(x=>x.id===id),el=cardAnchor(id);if(!i||!el||mode!=="view"||cardFor===id)return;cardHide();cardFor=id;
   const dogs=inKennel(id),c=document.createElement("div");c.id="dogcard";c.setAttribute("role","status");
   c.innerHTML=!LIVE.dogs?`<div class="dl-none"><b>${H(title(i))}</b>Dogs could not be loaded. Refresh the page.</div>`:dogs.length?dogCard(dogs,i):`<div class="dl-none"><b>${H(title(i))}</b>Empty${canHandle()?"<span>Click to check a dog in</span>":""}</div>`;
   document.body.appendChild(c);
   if(LIVE.dogs&&dogs.length)cardTab("info",dogs[0].stay_id);
   /* Below, above, right or left: whichever covers the fewest other kennels, so you can keep moving along a row. Kept on the screen. */
   const k=el.getBoundingClientRect(),w=c.offsetWidth,h=c.offsetHeight,g=8,W=document.documentElement.clientWidth,fit=(v,max)=>Math.max(g,Math.min(v,max-g));
-  const boxes=LIVE.items.filter(LK.isKennel).map(o=>({own:o.id===id,r:itemEl(o.id).getBoundingClientRect()}));
+  const boxes=LIVE.items.filter(o=>LK.isKennel(o)&&itemEl(o.id)).map(o=>({own:o.id===id,r:itemEl(o.id).getBoundingClientRect()}));
   const cost=q=>boxes.reduce((n,{own,r})=>n+(q.x<r.right-1&&r.left+1<q.x+w&&q.y<r.bottom-1&&r.top+1<q.y+h?own?1e3:1:0),0);
   const best=[[k.left,k.bottom+g],[k.left,k.top-h-g],[k.right+g,k.top],[k.left-w-g,k.top]].map(([x,y])=>({x:fit(x,W-w),y:fit(y,innerHeight-h)}))
     .reduce((m,q)=>{const n=cost(q);return n<m.n?{...q,n}:m},{n:Infinity,x:g,y:g});
@@ -269,7 +274,7 @@ function cardShow(id){
   c.onclick=e=>{pinned=true;if(e.target.closest(".dl-add"))return openCheckIn(id,true);const t=e.target.closest("[data-tab]");if(t)return cardTab(t.dataset.tab,t.dataset.stay);
     const l=e.target.closest(".dl-leave");if(l)return leaveToday(dog(l.dataset.stay));
     const b=e.target.closest(".dl-pick");if(b)pickUp(dog(b.dataset.stay),b.parentNode)};
-  c.onchange=e=>{if(e.target.type==="checkbox")tick(dog(e.target.closest(".dl-check").dataset.stay),e.target)};
+  c.onchange=e=>{if(e.target.type==="checkbox")tick(dogs.filter(leaving),e.target)};
   c.onpointerenter=()=>clearTimeout(cardT);c.onpointerleave=e=>{if(e.pointerType==="mouse")cardSoon(null)};
 }
 /* Show (or, with null, hide) after a short pause, so crossing a row does not flicker and the mouse can reach the card. */
@@ -296,7 +301,7 @@ function kennelOpen(id){
   cardShow(id);pinned=true;
 }
 addEventListener("scroll",()=>{if(!pinned)cardHide()},{passive:true});
-document.addEventListener("pointerdown",e=>{if(cardFor&&!e.target.closest("#dogcard,.l-it,.ov"))cardHide()});
+document.addEventListener("pointerdown",e=>{if(cardFor&&!e.target.closest("#dogcard,.l-it,.kc,.ov"))cardHide()});
 document.addEventListener("keydown",e=>{
   if(e.key==="Escape"&&cardFor)return cardHide();
   const t=e.target.closest&&e.target.closest(".l-it");if(mode==="view"&&t&&!document.querySelector(".ov")&&(e.key==="Enter"||e.key===" ")){e.preventDefault();kennelOpen(t.dataset.id)}});
@@ -676,7 +681,7 @@ document.addEventListener("keydown",e=>{
 });
 document.addEventListener("pointerdown",e=>{if(mode==="edit"&&ED.menu&&!e.target.closest("#menu,#addb"))menu(false)});
 /* A phone's address bar sliding away changes only the height; redrawing then would close an open dog card. */
-let rsT,rsW=innerWidth;addEventListener("resize",()=>{clearTimeout(rsT);rsT=setTimeout(()=>{if(!SITE||!LIVE||dragging)return;if(mode==="edit")return overlay();if(innerWidth!==rsW)draw();rsW=innerWidth},200)});
+let rsT,rsW=innerWidth;addEventListener("resize",()=>{clearTimeout(rsT);rsT=setTimeout(()=>{if(!SITE||!LIVE||dragging)return;if(mode==="edit")return overlay();if(innerWidth!==rsW&&!window.redraw)draw();rsW=innerWidth},200)});
 
 /* ---------- Save ---------- */
 const saveError=e=>/kennel_number_once/.test(e.message)?"Two kennels have the same number.":nice(e);
@@ -701,4 +706,4 @@ async function save(){
   if(sent&&!await loadLayout())return;
   mode="view";draw();loadCounts();
 }
-start("index",async()=>{await loadCounts();route()});
+if(!document.body.dataset.page)start("index",async()=>{await loadCounts();route()});   /* stats.html starts itself */

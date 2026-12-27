@@ -70,6 +70,7 @@ line shows what they lined up with. Off: they stay exactly where you let go. Hol
 
 ### Siblings
 
+- Dogs in one kennel share dates. Adding a sibling copies them, different dates ask "Are you sure?", and **Leaving today** moves them all.
 - Each dog in a shared kennel has its own tab, on the dog card and on the check-in card.
 - **+ Add sibling** on the check-in card adds a second dog (up to 4). One Check in saves them all.
 - On a kennel that already has a dog, the same button is the last tab on its card.
@@ -80,7 +81,8 @@ line shows what they lined up with. Off: they stay exactly where you let go. Hol
 ### Leaving today
 
 - A kennel has a **green border** when its dog's check-out date is today or has passed.
-- Its card has an **Exit checklist** tab. Ticking the last step checks the dog out and empties the kennel.
+- Its card has one **Exit checklist** tab. In a shared kennel it covers every dog leaving from it: one tick counts for each, and they are checked out together.
+- On the Today page, hovering or tapping a kennel link opens the same card. Ticking the last step checks the dog out and empties the kennel.
 - Owner early, or no check-out date? Press **Leaving today** on the card.
 - An admin adds, renames, reorders and deletes steps on the **Admin** page. With no steps, the card has **Mark picked up** instead.
 - The **Today** page lists who is here, who is leaving and who went home.
