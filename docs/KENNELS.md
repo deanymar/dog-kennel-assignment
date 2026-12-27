@@ -68,6 +68,14 @@ line shows what they lined up with. Off: they stay exactly where you let go. Hol
 - The picture is shrunk to 900 pixels and saved in the private bucket `dog-photos` when you press Check in.
 - Click outside the card to close it. What you typed comes back when you click that kennel again. **Cancel** clears it.
 
+### Leaving today
+
+- A kennel has a **green border** when its dog's check-out date is today or has passed.
+- Its card has an **Exit checklist** tab. Ticking the last step checks the dog out and empties the kennel.
+- Owner early, or no check-out date? Press **Leaving today** on the card.
+- An admin adds, renames, reorders and deletes steps on the **Admin** page. With no steps, the card has **Mark picked up** instead.
+- The **Today** page lists who is here, who is leaving and who went home.
+
 ## 4. Draft, save and approval
 
 ```mermaid

@@ -23,6 +23,7 @@ Structure only. No secrets, no real rows, no staff names or usernames in this fi
 
 6. **Check-in and pickup (008, applied Dec 27 2026).** `find_dogs`, `check_in`, `check_out`: SECURITY DEFINER in `private`, each first checks that the person is an admin or staff assigned to that facility. No new table grants, so staff still cannot write `dogs` or `stays` directly. A staff member who types two or more letters sees matching dogs from any facility (name, birthday, feeding, medicine). Checked on a local Postgres with each role.
 7. **Dog photos (009).** Private bucket, images only, 2 MB. Admin, purchaser and site_staff can see them; admin adds anywhere, site_staff only for their own facility; only an admin deletes. `check_in` accepts only a photo already uploaded to that facility's folder.
+8. **Exit checklist (010).** `exit_checklist`: admin changes, purchaser and site_staff read. `stay_checks`: read only; written by `set_check`, which checks admin or assigned staff and that the dog is leaving. `check_out` now refuses while a step is unticked. No `anon` access.
 
 ## Still to decide / do
 - Users are not created yet. Passwords and sign-in are not tested in this project.
