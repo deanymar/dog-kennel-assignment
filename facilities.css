@@ -177,8 +177,11 @@ body.ds .dl-code{position:relative;min-height:0;padding:0;border:0;border-bottom
 /* Check-in form, pickup button and the How to use walkthrough. [Dec 27 2026] */
 .dl-none span{display:block;font-size:13px;color:var(--mute)}
 body.ds .dl-pick{font-size:14px;margin-top:2px}
-body.ds .mod.ci{max-width:480px;max-height:calc(100dvh - 32px);overflow:auto;display:flex;flex-direction:column;gap:10px;border-radius:12px}
-body.ds .mod.ci h3{margin:0;font-size:18px}
+body.ds .mod.ci{max-width:620px;max-height:calc(100dvh - 32px);overflow:auto;padding:0;border-radius:14px}
+body.ds .mod.ci .dl-top{position:sticky;top:0;z-index:2}
+.ci-body{display:flex;flex-direction:column;gap:10px;min-width:0}
+.ci-two.ci-feedrow{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
+body.ds .mod.ci .ci-name input{font-size:22px;font-weight:700}
 body.ds .mod.ci label{display:flex;flex-direction:column;min-width:0;margin:0}
 body.ds .mod.ci textarea{font:inherit;font-size:16px;font-weight:400;padding:8px 12px;border:1px solid var(--line-strong);border-radius:9px;width:100%;resize:vertical;background:var(--surface);color:var(--ink)}
 .ci-two{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
@@ -189,7 +192,9 @@ body.ds .mod.ci .ci-found p{margin:0;font-size:14px;color:var(--ok);white-space:
 body.ds .ci-found button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;color:var(--ink)}
 .ci-found span{font-size:13px;font-weight:400;color:var(--mute)}
 body.ds .mod.ci .l-err{margin:0;color:var(--d)}.mod.ci .l-err:empty{display:none}
-@media(max-width:380px){.ci-two{grid-template-columns:1fr}}
+/* On a phone the photo moves above the boxes, so they get the full width. */
+@media(max-width:520px){body.ds .mod.ci .dl-in{grid-template-columns:minmax(0,1fr)}.ci .dl-ph{width:96px}}
+@media(max-width:380px){.ci-two,.ci-two.ci-feedrow{grid-template-columns:1fr}}
 .tour{position:fixed;inset:0;z-index:80}
 .tour.dim{background:rgba(0,0,0,.5)}
 .tour-hi{position:fixed;border:3px solid var(--focus);border-radius:10px;box-shadow:0 0 0 9999px rgba(0,0,0,.5);pointer-events:none}

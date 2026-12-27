@@ -96,7 +96,7 @@ The view `kennel_dogs` joins these. Test dogs: `supabase/test_dogs.sql` (how to 
 
 ### Check in and pickup
 
-**Check in:** on the saved layout, click an empty kennel. Type the pet's name; a dog already on file is offered underneath, and picking it
+**Check in:** on the saved layout, click an empty kennel. A blank card opens, laid out like the dog card. Type the pet's name; a dog already on file is offered underneath, and picking it
 fills in last name, birthday, feeding and medicine. Set check-in (now, unless changed), check-out date and time, and what was brought
 (commas or new lines, with spell check). Press **Check in**.
 
