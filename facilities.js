@@ -31,6 +31,7 @@ const title=i=>LK.isKennel(i)?`${LK.KINDS[i.kind].name} ${i.label||"(no number)"
 /* ---------- Loading ----------
  * Each facility's layout is fetched once in the background and kept in CACHE, so opening it is instant. */
 const CACHE={};
+/* Read one facility's live layout, waiting requests and your own draft, and cache it. Throws if any read fails. */
 async function fetchLayout(id){
   const[f,it,rq,dr]=await Promise.all([
     sb.from("facility_layouts").select("floor_w,floor_h,version").eq("site_id",id).maybeSingle(),
@@ -60,13 +61,16 @@ const KN=n=>plural(n,"kennel");
  * so they can stop and carry on later, on any device. Nobody else sees a draft. Saves run one after another, never two at once. */
 let dT=0,dP=Promise.resolve(),dBad=false;
 const draftState=(t,bad)=>{const e=$("#dst");if(e){e.textContent=t;e.className="l-st"+(bad?" bad":"")}};
+/* Call after every edit: saves the draft once the person pauses. */
 function draftSoon(){draftState("Saving draft...");clearTimeout(dT);dT=setTimeout(draftPush,900)}
+/* Write the draft now. Resolves to true if it saved. */
 function draftPush(){
   clearTimeout(dT);dT=0;if(!dirty())return draftClear();
   const c=SITE.site_id,d={items:copy(ED.items),w:ED.w,h:ED.h,base:ED.base,at:new Date().toISOString()};LIVE.draft=d;
   return dP=dP.then(()=>sb.from("layout_drafts").upsert({site_id:c,user_id:S.me.id,floor_w:d.w,floor_h:d.h,items:d.items.map(LK.toDb),base_version:d.base,updated_at:d.at})).then(r=>{
     dBad=!!r.error;if(!dT)draftState(dBad?"Draft not saved. Check your connection.":"Draft saved",dBad);return!dBad},()=>{dBad=true;draftState("Draft not saved. Check your connection.",true);return false});
 }
+/* Delete your draft (after a save, or a discard). */
 function draftClear(){
   clearTimeout(dT);dT=0;dBad=false;const c=SITE.site_id;LIVE.draft=null;draftState("");
   return dP=dP.then(()=>sb.from("layout_drafts").delete().eq("site_id",c).eq("user_id",S.me.id)).then(()=>true,()=>false);
@@ -78,17 +82,20 @@ addEventListener("beforeunload",e=>{if(mode==="edit"&&(dT||dBad)){draftPush();e.
  * address, so there is no page load, and Back, Refresh and shared links still work. */
 let KC=null,ADDING=false;   /* KC = kennels per facility, from the view facility_kennel_counts; null if it could not be read */
 const codeNow=()=>/facility(\.html)?$/.test(location.pathname)?new URLSearchParams(location.search).get("s")||"":null;
+/* Show the screen that matches the address bar. */
 function route(){
   if(mode==="edit"&&(dT||dBad))draftPush();   /* leaving mid-edit keeps the draft */
   mode="view";SITE=null;LIVE=null;document.body.classList.remove("editing");const code=codeNow();
   document.body.classList.toggle("wide",code!==null);scrollTo(0,0);
   code===null?drawList():openFacility(code);
 }
+/* Change screens without loading a page. */
 function go(url){history.pushState(null,"",url);route()}
 addEventListener("popstate",route);
 document.addEventListener("click",e=>{
   const a=e.target.closest("a");if(!a||e.button||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||!S.me)return;
   if(!a.matches(".fbox,.l-back,.brand"))return;e.preventDefault();go(a.getAttribute("href"))});
+/* Show a facility from the cache at once, then check for anything newer. */
 async function openFacility(code){
   const s=(S.sites||[]).find(x=>x.site_code&&x.site_code===code);
   if(!s){$("#app").innerHTML=`<a class="l-back" href="index.html">&larr; Facilities</a><div class="card"><p>That facility was not found. It may have been turned off, or you may not have access to it.</p></div>`;return}
@@ -97,11 +104,14 @@ async function openFacility(code){
   /* Check for anything newer, quietly. Only redraw if something changed and the person has not started editing. */
   const was=JSON.stringify(had||null);if(await loadLayout()){if(mode==="view"&&JSON.stringify(LIVE)!==was)draw();else if(mode!=="view"&&had){LIVE.draft=had.draft}}
 }
+/* Kennel count per facility, for the home page boxes. */
 async function loadCounts(){const r=await sb.from("facility_kennel_counts").select("site_id,kennels");KC=r.error?null:Object.fromEntries((r.data||[]).map(x=>[x.site_id,x.kennels]))}
+/* Unique web code for a new facility, used in its address. */
 function slugFor(name){
   const base=String(name||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,30)||"facility";
   return base+"-"+Date.now().toString(36);
 }
+/* Home page: one box per facility, plus the Add box for admins. */
 function drawList(){
   document.title="Facilities · Dog Kennel Assignment";
   const rows=(S.sites||[]).filter(s=>s.is_active!==false).sort((a,b)=>String(a.name||"").localeCompare(String(b.name||"")));
@@ -122,20 +132,25 @@ function drawList(){
   /* Fetch the layouts ahead of time, so the click has nothing to wait for. */
   rows.slice(0,12).forEach(s=>{if(!CACHE[s.site_id])fetchLayout(s.site_id).catch(()=>{})});
 }
+/* Open the editor, starting from the live layout or from a draft or request. */
 function startEdit(from){
   const d=from||{items:LIVE.items,w:LIVE.w,h:LIVE.h,base:LIVE.v};
   Object.assign(ED,{items:copy(d.items),w:d.w,h:d.h,base:d.base,undo:[],redo:[],menu:false,hover:null,busy:false});ED.sel.clear();
   ED.start=JSON.stringify({items:LIVE.items,w:LIVE.w,h:LIVE.h});mode="edit";draw();
 }
+/* Back link, facility name and address, and the screen's buttons. */
 function head(acts){return `<a class="l-back" href="index.html">&larr; Facilities</a>
   <div class="l-head"><div><h1>${H(SITE.name||"Facility")}</h1><p class="m">${H(SITE.address||"Address not entered yet")}</p></div><div class="l-acts">${acts}</div></div>`}
+/* Kennel totals by type under the floor. */
 function legend(items){
   const c={};items.forEach(i=>c[i.kind]=(c[i.kind]||0)+1);
   return `<div class="l-key"><b>${plural(count(items),"kennel")}</b>${Object.keys(LK.KINDS).filter(k=>c[k]).map(k=>`<span><i class="l-sw k-${k}">${IC[k]}</i>${H(LK.KINDS[k].short)} ${c[k]}</span>`).join("")}</div>`;
 }
 const stage=x=>`<div class="l-wrap"><div class="l-stage" id="stage"><div class="l-pad"><div class="l-floor" id="floor"></div></div></div>${x||""}</div>`;
+/* Redraw the current facility screen for the current mode. */
 function draw(){document.body.classList.toggle("editing",mode==="edit");mode==="edit"?drawEdit():mode==="review"?drawReview():drawView()}
 
+/* Read-only layout, with notices for drafts and waiting requests. */
 function drawView(){
   const d=LIVE.draft,mine=LIVE.req.find(r=>r.submitted_by===S.me.id),admin=role==="admin";
   const notes=[];
@@ -193,6 +208,7 @@ function itemParts(i,s,cls,tag){
 }
 /* Put one thing on the floor, or update the one already there. Only what is different is touched, so a click never redraws the floor. */
 const DOM=new Map();
+/* Create or update one thing on the floor, touching only what changed. */
 function put(layer,i,s,cls,tag){
   let d=DOM.get(i.id);const p=itemParts(i,s,cls,tag),on=mode==="edit"&&ED.sel.has(i.id);
   if(!d){const el=document.createElement("div");el.dataset.id=i.id;el.setAttribute("role",mode==="edit"?"button":"img");if(mode==="edit")el.tabIndex=0;layer.appendChild(el);DOM.set(i.id,d={el,p:{}})}
@@ -202,6 +218,7 @@ function put(layer,i,s,cls,tag){
   if(mode==="edit"&&d.on!==on){e.setAttribute("aria-pressed",on);d.on=on}
   d.p=p;return e;
 }
+/* Bring a whole layer in line with a list of items, keeping the stacking order. */
 function putAll(layer,items,s,cls,tag){
   const live=new Set(items.map(i=>i.id));for(const[id,d]of DOM)if(!live.has(id)){d.el.remove();DOM.delete(id)}
   layered(items).forEach((i,n)=>{const e=put(layer,i,s,cls(i),tag&&tag(i));if(layer.children[n]!==e)layer.insertBefore(e,layer.children[n]||null)});
@@ -209,6 +226,7 @@ function putAll(layer,items,s,cls,tag){
 /* Yards and hallways first, so kennels always sit on top of them. */
 const layered=a=>a.slice().sort((p,q)=>LK.isKennel(p)-LK.isKennel(q)||(LK.isKennel(p)?0:q.w*q.h-p.w*p.h));
 const gridSvg=s=>`<svg class="grid" aria-hidden="true"><defs><pattern id="g1" width="${s}" height="${s}" patternUnits="userSpaceOnUse"><path d="M${s} 0H0V${s}" fill="none" stroke="var(--line)" stroke-width="${s>=7?1:0}"/></pattern><pattern id="g5" width="${s*5}" height="${s*5}" patternUnits="userSpaceOnUse"><path d="M${s*5} 0H0V${s*5}" fill="none" stroke="var(--line)" stroke-width="2"/></pattern></defs><rect width="100%" height="100%" fill="url(#g1)"/><rect width="100%" height="100%" fill="url(#g5)"/></svg>`;
+/* Draw a layout that cannot be edited (view and review), fitted to the width. */
 function paintStatic(items,W,Ht,mk){
   const st=$("#stage"),s=Math.max(3.5,Math.min((st.clientWidth-46)/W,40)),f=$("#floor");
   st.style.height="auto";st.style.maxHeight="80dvh";
@@ -219,6 +237,7 @@ function paintStatic(items,W,Ht,mk){
 
 /* ---------- Editor ---------- */
 const stepper=(id,v,label)=>`<span class="n"><button type="button" data-st="${id}" data-d="-1" aria-label="${label}: one less">&minus;</button><input id="${id}" type="number" inputmode="numeric" min="1" max="50" value="${v}" aria-label="${label}"><button type="button" data-st="${id}" data-d="1" aria-label="${label}: one more">+</button></span>`;
+/* Build the editor screen: tool bar, floor and side panel. */
 function drawEdit(){
   $("#app").innerHTML=head(`<span class="l-st" id="dst" role="status"></span><button id="ecan">Discard</button><button id="edraft">Save draft</button><button class="pri" id="esave">${role==="admin"?"Save layout":"Send for approval"}</button>`)+
   `<div class="l-bar"><button class="pri" id="addb" aria-expanded="false" aria-haspopup="true">+ Add</button>
@@ -230,12 +249,14 @@ function drawEdit(){
   <div class="l-work edit" id="work">${stage('<span class="l-grp l-zoom"><button class="l-ic" id="zo" aria-label="Zoom out">&minus;</button><button id="zf" title="Fit the whole floor">Fit</button><button class="l-ic" id="zi" aria-label="Zoom in">+</button></span>')}<aside class="l-panel" id="panel" aria-label="Details"></aside></div><div id="leg"></div>`;
   wireEdit();fit();paint();
 }
+/* Pick the zoom that shows the whole floor. */
 function fit(){
   const st=$("#stage"),s=Math.min((st.clientWidth-124)/ED.w,(st.clientHeight-140)/ED.h);
   ED.scale=Math.max(matchMedia("(pointer:coarse)").matches?9:3,Math.min(s,40));
 }
 /* Bring the screen up to date after an edit or a click. Dragging does not call this; it only moves the boxes. */
 let GS=0;
+/* Update floor, buttons, warnings, handles and panel after any change. */
 function paint(){
   const f=$("#floor"),s=ED.scale;
   const bad=new Set([...LK.badLabels(ED.items),...LK.overlapping(ED.items)].map(i=>i.id));
@@ -251,6 +272,7 @@ function paint(){
 const itemEl=id=>DOM.has(id)?DOM.get(id).el:null;
 /* The set the handles act on: the hovered thing, or everything selected. */
 const target=()=>{const h=ED.hover&&byId(ED.hover);return h&&!ED.sel.has(h.id)?[h]:sel()};
+/* The round + buttons, resize corners and quick-action bar around the hovered or selected things. */
 function overlay(){
   const ov=$("#ov");if(!ov)return;const t=target();if(!t.length){ov.innerHTML="";return}
   const s=ED.scale,b=LK.box(t),x=b.x*s,y=b.y*s,w=b.w*s,h=b.h*s,st=$("#stage"),fr=$("#floor").getBoundingClientRect(),sr=st.getBoundingClientRect();
@@ -267,6 +289,7 @@ function overlay(){
     ${doors?`<button data-act="fx" title="Flip left to right" aria-label="Flip left to right">${IC.fx}</button><button data-act="fy" title="Flip top to bottom" aria-label="Flip top to bottom">${IC.fy}</button>`:""}
     <button data-act="turn" title="Turn (R)" aria-label="Turn">${IC.turn}</button><button data-act="dup" title="Duplicate (Ctrl+D)" aria-label="Duplicate">${IC.dup}</button><button data-act="del" title="Delete" aria-label="Delete">${IC.del}</button></div>`;
 }
+/* Side panel: floor size when nothing is selected, otherwise details of the selection. */
 function panel(){
   const p=$("#panel"),t=sel(),one=t.length===1?t[0]:null,ks=t.filter(LK.isKennel);
   /* Same things selected as before: only refresh the values, so tabbing from box to box keeps its place. */
@@ -307,15 +330,20 @@ function panel(){
       let l=first;g.forEach((i,n)=>{l=n===0&&!used.has(LK.key(first))?first:LK.nextLabel(l,used);i.label=l;used.add(LK.key(l))})})};
   $("#pmore").onclick=()=>addMore(sel(),ED.dir,ED.more);$("#pdir").onchange=()=>{ED.dir=$("#pdir").value;preview()};$("#pdone").onclick=()=>pick([]);
 }
+/* Dashed previews of what is about to be added. */
 function ghosts(list){$("#fx").innerHTML=list.map(i=>`<div class="l-ghost" style="left:${i.x*ED.scale}px;top:${i.y*ED.scale}px;width:${i.w*ED.scale}px;height:${i.h*ED.scale}px">${H(i.label)}</div>`).join("")}
 /* Shows where "Add more" will put them, before you press Add. */
 function preview(){const t=sel();if(t.length)ghosts(LK.fill(t,ED.dir,ED.more,ED.items,floor(),newId))}
 
 /* Every edit goes through change(), so undo, the saved draft and the redraw can never be forgotten. */
 function change(fn){const b=snapS();fn();finish(b)}
+/* Close an edit: if anything changed, record undo and save the draft. */
 function finish(before){if(snapS()!==before){ED.undo.push(before);if(ED.undo.length>100)ED.undo.shift();ED.redo=[];draftSoon()}paint()}
+/* Undo or redo: move one snapshot from one stack to the other. */
 function step(from,to){if(!from.length)return;to.push(snapS());const o=JSON.parse(from.pop());ED.items=o.items;const re=o.w!==ED.w||o.h!==ED.h;ED.w=o.w;ED.h=o.h;ED.sel=new Set([...ED.sel].filter(byId));ED.hover=null;if(re)fit();draftSoon();paint()}
+/* Select exactly these items. */
 function pick(ids){ED.sel=new Set(ids);ED.hover=null;paint()}
+/* Copy the given items n times in a direction. */
 function addMore(src,dir,n){
   if(!src.length)return;const c=LK.fill(src,dir,n,ED.items,floor(),newId),want=n*src.length;
   if(ED.items.length+c.length>500)return msg("A layout can hold up to 500 things.",1);
@@ -323,12 +351,14 @@ function addMore(src,dir,n){
   change(()=>{ED.items.push(...c);ED.sel=new Set([...src.map(i=>i.id),...c.map(i=>i.id)]);ED.hover=null});
   if(c.length<want)msg(`Added ${c.length} of ${want}. The rest did not fit.`);
 }
+/* A new item of a kind, taking size and door from the last one like it. */
 function make(kind){
   const k=LK.KINDS[kind],same=ED.items.filter(i=>i.kind===kind).pop(),ken=ED.items.filter(LK.isKennel).pop(),used=LK.used(ED.items);
   const w=Math.min(same?same.w:k.w,ED.w),h=Math.min(same?same.h:k.h,ED.h);
   return{id:newId(),kind,label:k.kennel?(ken?LK.nextLabel(ken.label,used):LK.nextLabel("",used)):"",x:0,y:0,w,h,side:k.kennel?(same?same.side:"bottom"):null,end:k.kennel?(same?same.end:"start"):null};
 }
 const viewBox=()=>{const f=$("#floor").getBoundingClientRect(),s=$("#stage").getBoundingClientRect(),z=ED.scale,x=Math.max(0,(s.left-f.left)/z),y=Math.max(0,(s.top-f.top)/z);return{x,y,w:Math.min(ED.w,(s.right-f.left)/z)-x,h:Math.min(ED.h,(s.bottom-f.top)/z)-y}};
+/* Add one or many from the + Add menu, wrapping to new rows at the wall. */
 function addKind(kind){
   if(ED.items.length>=500)return msg("A layout can hold up to 500 things.",1);
   const i=make(kind);Object.assign(i,LK.spot(i,ED.items,floor(),viewBox()));
@@ -346,6 +376,7 @@ function addKind(kind){
   if(all.length<ED.qty)msg(`Added ${all.length} of ${ED.qty}. The rest did not fit.`);
   const e=itemEl(i.id);if(e)e.scrollIntoView({block:"nearest",inline:"nearest"});
 }
+/* Flip, turn, duplicate or delete the hovered or selected things. */
 function act(a){
   const t=target();if(!t.length)return;const ids=new Set(t.map(i=>i.id)),each=fn=>change(()=>{ED.items=ED.items.map(i=>ids.has(i.id)?fn(i):i)});
   if(a==="fx"||a==="fy")each(i=>LK.flip(i,a==="fx"?"x":"y"));
@@ -370,7 +401,9 @@ function track(e,move,up){
   const u=v=>{if(v.pointerId===id)end(v,true)},c=v=>{if(v.pointerId===id)end(v,false)},k=v=>{if(v.key==="Escape"){v.preventDefault();v.stopPropagation();end(v,false)}};
   addEventListener("pointermove",mv);addEventListener("pointerup",u);addEventListener("pointercancel",c);addEventListener("keydown",k,true);
 }
+/* Put items back as they were before a cancelled drag. */
 function restore(before){const o=JSON.parse(before);ED.items=o.items;paint()}
+/* Drag the selection, with snapping and guide lines. */
 function moveSel(e,before,only){
   const p0=at(e),t=sel(),org=t.map(i=>({id:i.id,x:i.x,y:i.y})),b=LK.box(t),others=ED.items.filter(i=>!ED.sel.has(i.id));let on=false;
   const px=e.clientX,py=e.clientY,fresh=!!before;before=before||snapS();
@@ -386,6 +419,7 @@ function moveSel(e,before,only){
     ok?finish(before):restore(before)});
 }
 const inStage=v=>{const r=$("#stage").getBoundingClientRect();return v.clientX>r.left&&v.clientX<r.right&&v.clientY>r.top&&v.clientY<r.bottom};
+/* Drag a corner of the one selected item. */
 function resize(e,c){
   const i=sel()[0];if(!i)return;const o={...i},p0=at(e),before=snapS(),s=ED.scale,W=c.includes("w"),N=c.includes("n");
   track(e,v=>{
@@ -408,6 +442,7 @@ function pull(e,dir){
     const q=at(v);$("#fx").insertAdjacentHTML("beforeend",`<div class="l-size" style="left:${q.x*ED.scale}px;top:${q.y*ED.scale+10}px">+${g.length}</div>`);
   },(v,ok)=>{$("#fx").innerHTML="";$("#ov").style.visibility="";if(ok&&n)addMore(src,dir,n)});
 }
+/* Drag a box over empty floor to select what is inside. */
 function marquee(e){
   const p0=at(e),keep=e.shiftKey?[...ED.sel]:[];let r=null;
   track(e,v=>{const p=at(v),s=ED.scale;r={x:Math.min(p.x,p0.x),y:Math.min(p.y,p0.y),w:Math.abs(p.x-p0.x),h:Math.abs(p.y-p0.y)};
@@ -416,12 +451,15 @@ function marquee(e){
     /* Areas are only picked up when fully inside the box, so sweeping kennels does not grab the yard under them. */
     pick(big?[...keep,...ED.items.filter(i=>LK.hit(i,r)&&(LK.isKennel(i)||i.x>=r.x&&i.y>=r.y&&i.x+i.w<=r.x+r.w&&i.y+i.h<=r.y+r.h)).map(i=>i.id)]:keep)});
 }
+/* Change the zoom, keeping the point under the cursor still. */
 function zoom(z,cx,cy){
   const st=$("#stage"),r=st.getBoundingClientRect();cx=cx??r.left+r.width/2;cy=cy??r.top+r.height/2;
   const p=at({clientX:cx,clientY:cy});ED.scale=Math.max(2,Math.min(60,z));paint();
   const f=$("#floor").getBoundingClientRect();st.scrollLeft+=f.left+p.x*ED.scale-cx;st.scrollTop+=f.top+p.y*ED.scale-cy;overlay();
 }
+/* Open or close the + Add menu. */
 function menu(open){ED.menu=open;$("#menu").hidden=!open;$("#menu").style.opacity="";$("#addb").setAttribute("aria-expanded",open?"true":"false")}
+/* Attach the editor's button, mouse and touch handlers (once per editor screen). */
 function wireEdit(){
   const st=$("#stage"),app=$("#app");
   $("#addb").onclick=()=>menu(!ED.menu);
@@ -503,6 +541,7 @@ let rsT;addEventListener("resize",()=>{clearTimeout(rsT);rsT=setTimeout(()=>{if(
 
 /* ---------- Save ---------- */
 const saveError=e=>/kennel_number_once/.test(e.message)?"Two kennels have the same number.":nice(e);
+/* Check numbers, then save (admin) or send for approval (everyone else). */
 async function save(){
   if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();   /* takes in a number still being typed */
   if(ED.busy||!dirty())return;

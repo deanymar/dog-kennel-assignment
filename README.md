@@ -2,20 +2,33 @@
 
 Kennel assignment app for The Dog Stop. Plain HTML, CSS and JavaScript on GitHub Pages, with a Supabase database. Separate from the order tracker (`deanymar/dog-stop-inventory`) and its Supabase project.
 
+**Kennels, in detail:** [docs/KENNELS.md](docs/KENNELS.md)
+
+## What it does
+- One box per facility with its address and kennel count.
+- A top-down layout editor: drag in kennels, yards and hallways.
+- Drafts save by themselves. An admin's save goes live; anyone else's waits for approval.
+- Staff, roles and facility access (account creation is not working yet, see the end of that doc).
+
 ## Where things are
 - **Supabase project:** Dog Kennel Assignment (`mdrmtmlysnpugejpkyzc`, us-east-2). Its URL is in `config.js`.
-- **Pages:** `people.html` (staff and roles), `account.html` (sign-in and account).
+- **Pages:** `index.html` and `facility.html` (facilities and layouts), `people.html` (staff and roles), `account.html` (your account).
+- **Facility code:** `facilities.js`, `layout.js`, `facilities.css`.
 - **Shared code:** `app.js` (helpers used by every page), `style.css` (look and feel), `config.js` (project URL and publishable key only).
 - **Rules:** `CLAUDE.md` (working rules), `CONTRIBUTING.md` (branches and deploys), `DESIGN.md` (visual rules).
 - **Database:** `supabase/migrations/` (plain SQL, applied in order). `supabase/SECURITY_REVIEW.md` (security checks and fixes).
 
-## Status (Dec 25, 2026)
+## Run and test
+- Locally: `npx serve .` from the repo root, then open the address it prints. It uses the **live** database.
+- Checks: `cd tests && npm test`.
+
+## Status (Dec 27, 2026)
 - [x] Project created in Supabase.
 - [x] Core people and admin tables with row-level security (migration 001).
 - [x] Anonymous access and dangerous table privileges removed (migration 002).
 - [x] Dogs and stays tables with row-level security and the dog_stay_summary view (migration 003, applied Dec 25 2026).
 - [x] Optional dog photo path column (migration 004, applied Dec 25 2026). Image storage bucket not created yet.
-- [x] Security advisor: no lints.
+- [x] Security advisor: one warning (leaked-password protection is off).
 - [x] Order-tracker links removed from the top bar (only People and Account remain). Page content still to test against the new project.
 - [x] First admin account created in Supabase (Dec 25 2026) and set to admin on the profiles table.
 - [x] Facility address column (migration 005, applied Dec 27 2026).
