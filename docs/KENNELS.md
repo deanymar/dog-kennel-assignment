@@ -143,3 +143,51 @@ Plain HTML, CSS and JavaScript on GitHub Pages; Supabase holds the data and row-
 - The People page cannot create accounts, reset passwords or turn logins off: its server function, `manage-users`, is not deployed.
 - `record_login` and the business timezone functions do not exist here, so last-login dates are not recorded.
 - `dogs`, `stays` and `dog_stay_summary` still allow `TRUNCATE` for signed-in users. Needs a small migration.
+
+## Screenshots
+
+Made with test data (Dec 27 2026), not the live site.
+
+### Home: the facility boxes
+
+![Home: the facility boxes](images/home-facilities.png)
+
+### The + Add menu
+
+![The + Add menu](images/add-menu.png)
+
+### Dragging a + to make more kennels
+
+![Dragging a + to make more kennels](images/pull-a-row.png)
+
+### Hover toolbar: flip, turn, duplicate, delete
+
+![Hover toolbar: flip, turn, duplicate, delete](images/hover-toolbar.png)
+
+### Editing one kennel
+
+![Editing one kennel](images/edit-kennel.png)
+
+### A saved draft waiting for you
+
+![A saved draft waiting for you](images/saved-draft.png)
+
+### The saved layout
+
+![The saved layout](images/saved-layout.png)
+
+### Phone: saved layout
+
+![Phone: saved layout](images/phone-view.png)
+
+### Phone: editing
+
+![Phone: editing](images/phone-edit.png)
+
+### Admin reviewing a layout sent by staff
+
+![Admin reviewing a layout sent by staff](images/admin-review.png)
+
+### Small phone
+
+![Small phone](images/phone-small.png)
