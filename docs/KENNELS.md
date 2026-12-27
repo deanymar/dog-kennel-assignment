@@ -113,6 +113,7 @@ driver's license: photo on the left, details on the right. A full kennel also sh
 | On the card | Comes from |
 |---|---|
 | Name, born, photo, medicine flag | `dogs` |
+| VIP (switch on the card and check-in form; the kennel says VIP) | `dogs.vip` |
 | Feeding code (hover it for the meaning) | `dogs.feeding_id` to `feeding`: 1 SID, 2 BID, 3 TID, 4 FF |
 | Check-in and check-out | `stays`, the planned dates. "late" shows once the check-out date has passed |
 | Arrived and picked up | `stays`, the actual times. A dog is in the kennel from arrival until pickup |

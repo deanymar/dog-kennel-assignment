@@ -16,7 +16,7 @@ async function statsPage(){
   Object.keys(CACHE).forEach(k=>delete CACHE[k]);   /* read each facility again the next time its card opens */
   const[dg,cl,kc,gone]=await Promise.all([
     sb.from("kennel_dogs").select("*"),sb.from("exit_checklist").select("item_id"),sb.from("facility_kennel_counts").select("site_id,kennels,full_kennels"),
-    sb.from("stays").select("stay_id,kennel_id,actual_check_out,dogs(first_name,last_name)").gte("actual_check_out",new Date(Date.now()-36*36e5).toISOString())]);
+    sb.from("stays").select("stay_id,kennel_id,actual_check_out,dogs(*)").gte("actual_check_out",new Date(Date.now()-36*36e5).toISOString())]);
   const e=dg.error||kc.error;if(e){$("#app").innerHTML=`<h1>Today</h1><div class="card"><p>The numbers could not be loaded. ${H(nice(e))}</p></div>`;return}
   const dogs=dg.data||[],steps=cl.error?[]:(cl.data||[]).map(x=>x.item_id);
   const home=gone.error?null:(gone.data||[]).filter(s=>dayOf(s.actual_check_out)===today).sort((p,q)=>q.actual_check_out.localeCompare(p.actual_check_out));
@@ -46,7 +46,7 @@ async function statsPage(){
   const show=()=>{
     const v=VIEWS[FILTER];cardHide();
     document.querySelectorAll("[data-view]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.view===FILTER));
-    $("#s-list").innerHTML=`<h2>${v.title||v.tile}</h2>`+list(v.rows.map(d=>`<li><b>${H(full(d))}</b><span class="grow">${H(v.say(d))}</span>${FILTER!=="home"?link(d):ken[d.kennel_id]?`<span class="m">${place(d)}</span>`:""}</li>`),v.none);
+    $("#s-list").innerHTML=`<h2>${v.title||v.tile}</h2>`+list(v.rows.map(d=>`<li><b>${H(full(d))}${d.vip?' <span class="vip">VIP</span>':""}</b><span class="grow">${H(v.say(d))}</span>${FILTER!=="home"?link(d):ken[d.kennel_id]?`<span class="m">${place(d)}</span>`:""}</li>`),v.none);
     $("#s-by").innerHTML="<h2>By facility</h2>"+list((kc.data||[]).map(k=>`<li><b>${H(name(k.site_id))}</b><span class="grow">${v.rows.filter(d=>d.site_id===k.site_id).length} ${v.by} · ${k.full_kennels} of ${k.kennels} kennels full</span></li>`),"No facility has a layout yet.")};
   document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{FILTER=b.dataset.view;show()});
   show();

@@ -226,16 +226,17 @@ function dogCard(dogs,i){
   const panels=dogs.map(d=>{const name=[d.first_name,d.last_name].filter(Boolean).join(" "),pic=d.photo_url||"",o=late(d.check_out_date);
     return `<div class="dl-in" data-stay="${d.stay_id}">
     <div class="dl-ph">${pic?`<img src="${H(pic)}" alt="${H(name)}">`:`<span>No photo</span>`}<small>No. ${String(d.dog_id).padStart(5,"0")}</small></div>
-    <div class="dl-tx"><h3>${H(name)}</h3><dl>
+    <div class="dl-tx"><h3>${H(name)}${d.vip?' <b class="vip">VIP</b>':""}</h3><dl>
       ${f("Born",d.date_of_birth?`${H(day(d.date_of_birth))} (${age(d.date_of_birth)})`:"Not entered","all")}
       ${f("Feeding",d.feeding_code?`<button type="button" class="dl-code" aria-label="${H(d.feeding_code+": "+d.feeding_description)}">${H(d.feeding_code)}<span class="dl-tip" aria-hidden="true">${H(d.feeding_description)}</span></button>`:"Not entered")}
       ${f("Medicine",d.needs_medicine?'<b class="dl-med">Yes</b>':"No")}
+      ${canHandle()?f("VIP",`<label class="sw"><input type="checkbox" role="switch" class="dl-vip" data-stay="${d.stay_id}"${d.vip?" checked":""} aria-label="VIP: ${H(name)}"><i aria-hidden="true"></i></label>`):""}
       ${f("Check-in",H(day(d.check_in_date)))}${f("Check-out",H(day(d.check_out_date))+(d.check_out_time?", "+H(clock(d.check_out_time)):"")+(o?`<b class="dl-late">${plural(o,"day")} late</b>`:""))}
       ${f("Arrived",H(when(d.actual_check_in)))}${f("Picked up",pickCell(d))}
       ${f("Brought",H((d.brought_items||[]).join(", ")||"Nothing"),"all")}</dl></div></div>`}).join("")+
     (checks?`<div class="dl-check" data-stay="all" hidden><h3>${H(andList(out.map(d=>d.first_name)))}</h3>${list.map(c=>`<label><input type="checkbox" value="${c.item_id}" ${ticked(out,c.item_id)?"checked":""} ${canHandle()?"":"disabled"}><span>${H(c.label)}</span></label>`).join("")}
       <p class="m">${canHandle()?out.length>1?"One checklist for the kennel. Ticking the last one checks them all out.":"Ticking the last one checks the dog out.":"Staff tick these off."}</p></div>`:"");
-  return `<article class="dl"><div class="dl-top"><span>The Dog Stop</span><b>${H(title(i))}</b></div>
+  return `<article class="dl"><div class="dl-top"><span>The Dog Stop</span><b>${dogs.some(d=>d.vip)?'<b class="vip">VIP</b> ':""}${H(title(i))}</b></div>
     <div class="dl-tabs" role="tablist">${tabs}${checks}${canHandle()&&dogs.length<MAX_DOGS&&LK.takesDogs(i)?'<button type="button" class="dl-add">+ Add sibling</button>':""}</div>${panels}</article>`;
 }
 /* A step counts once every dog leaving from the kennel has it. */
@@ -285,7 +286,7 @@ function cardShow(id){
   c.onclick=e=>{pinned=true;if(e.target.closest(".dl-add"))return openCheckIn(id,true);const t=e.target.closest("[data-tab]");if(t)return cardTab(t.dataset.tab,t.dataset.stay);
     const l=e.target.closest(".dl-leave");if(l)return leaveToday(dog(l.dataset.stay));
     const b=e.target.closest(".dl-pick");if(b)pickUp(dog(b.dataset.stay),b.parentNode)};
-  c.onchange=e=>{if(e.target.type==="checkbox")tick(dogs.filter(leaving),e.target)};
+  c.onchange=e=>{if(e.target.classList.contains("dl-vip"))return setVip(dog(e.target.dataset.stay),e.target);if(e.target.type==="checkbox")tick(dogs.filter(leaving),e.target)};
   c.onpointerenter=()=>clearTimeout(cardT);c.onpointerleave=e=>{if(e.pointerType==="mouse")cardSoon(null)};
 }
 /* Show (or, with null, hide) after a short pause, so crossing a row does not flicker and the mouse can reach the card. */
@@ -295,8 +296,9 @@ function wireCards(){
   const f=$("#floor"),ken=e=>{const t=e.target.closest(".l-it");return t&&LK.isKennel(LIVE.items.find(i=>i.id===t.dataset.id))?t.dataset.id:null};
   LIVE.items.filter(LK.isKennel).forEach(i=>{
     const e=itemEl(i.id),d=inKennel(i.id),names=d.map(x=>x.first_name).join(", ");e.tabIndex=0;e.setAttribute("role","button");e.removeAttribute("title");
-    const out=d.filter(leaving),late1=out.some(x=>late(x.check_out_date));
-    e.setAttribute("aria-label",`${title(i)}, ${!LIVE.dogs?"dogs not loaded":names||"empty"}${out.length?late1?", overdue to leave":", leaving today":""}`);
+    const out=d.filter(leaving),late1=out.some(x=>late(x.check_out_date)),vip=d.some(x=>x.vip);
+    e.setAttribute("aria-label",`${title(i)}, ${vip?"VIP, ":""}${!LIVE.dogs?"dogs not loaded":names||"empty"}${out.length?late1?", overdue to leave":", leaving today":""}`);
+    const tag=e.querySelector(".l-vip");if(tag)tag.remove();if(vip)e.insertAdjacentHTML("beforeend",'<b class="l-vip">VIP</b>');
     if(out.length){e.classList.add("leaving");e.insertAdjacentHTML("beforeend",`<b class="l-out">${late1?"LATE":"OUT"}</b>`)}
     if(!d.length)return;e.classList.add("full");const s=e.querySelector("small"),two=d.slice(0,2).map(x=>H(x.first_name)).join("<br>")+(d.length>2?` +${d.length-2}`:"");
     s?s.innerHTML=two:e.insertAdjacentHTML("beforeend",'<i class="l-in"></i>')});
