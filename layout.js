@@ -56,6 +56,12 @@ const LK={
     const[x,gx]=axis(b.x,b.w,others.map(o=>[o.x,o.w]),floor.w-b.w),[y,gy]=axis(b.y,b.h,others.map(o=>[o.y,o.h]),floor.h-b.h);
     return{x:LK.r2(x),y:LK.r2(y),gx,gy};
   },
+  /* Where a dragged edge should land: on a neighbour's edge if one is near, otherwise on the next whole foot. line = the guide to draw. */
+  snapEdge(v,lines,tol,on){
+    if(!on)return{v,line:null};
+    const near=lines.filter(l=>Math.abs(l-v)<=tol).sort((a,b)=>Math.abs(a-v)-Math.abs(b-v))[0];
+    return near===undefined?{v:Math.round(v),line:null}:{v:near,line:near};
+  },
   /* Copies of a group, n times in one direction (right, left, down, up), edge to edge, numbered on from the last one.
    * Stops at the edge of the floor and skips a spot that is already taken by a kennel. */
   fill(src,dir,n,all,floor,newId){
@@ -90,10 +96,12 @@ const LK={
     const along=axis==="x"?i.side==="top"||i.side==="bottom":i.side==="left"||i.side==="right";
     return along?{...i,end:other}:{...i,side:opp[i.side]};
   },
-  /* A quarter turn to the right, around the middle. Stays on the floor. */
-  turn(i,floor){
+  mid:i=>({x:i.x+i.w/2,y:i.y+i.h/2}),
+  /* A quarter turn to the right, around the middle. Stays on the floor. mid = the point to turn around. The page passes the same point
+   * for every turn in a row, because a wall can push a turned kennel aside, and turning around the pushed spot made it creep away. */
+  turn(i,floor,mid=LK.mid(i)){
     const w=i.h,h=i.w,at=(c,s,max)=>LK.r2(Math.min(Math.max(0,c-s/2),Math.max(0,max-s)));
-    const o={...i,w,h,x:at(i.x+i.w/2,w,floor.w),y:at(i.y+i.h/2,h,floor.h)};
+    const o={...i,w,h,x:at(mid.x,w,floor.w),y:at(mid.y,h,floor.h)};
     if(i.side){
       o.side={top:"right",right:"bottom",bottom:"left",left:"top"}[i.side];
       if(i.side==="right"||i.side==="left")o.end=i.end==="start"?"end":"start";

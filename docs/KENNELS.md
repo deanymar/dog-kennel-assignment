@@ -48,11 +48,18 @@ A dashed red outline means two kennels overlap, or one has a missing or repeated
 | Add | + Add, then click or drag a type | |
 | Fill a row or block | drag a round + | |
 | Select several | drag over empty floor, Shift-click | Ctrl+A |
+| Stretch a yard or hallway | drag any side (hover to see the bars) | |
+| Resize anything | select it, drag a corner | |
 | Move | drag (snaps; hold Alt for free) | arrows (Shift = 5 ft) |
 | Turn, duplicate, delete | buttons on hover | R, Ctrl+D, Delete |
 | Undo, redo | buttons | Ctrl+Z, Ctrl+Y |
 
 On a touch screen, tap to select, then drag.
+
+**Snap** (on by default): things you drag line up with their neighbours' edges and centres, or with the nearest whole foot, and a thin
+line shows what they lined up with. Off: they stay exactly where you let go. Holding Alt turns it off for one drag.
+
+**Turning** goes around the kennel's middle. Next to a wall it is pushed back onto the floor, but four turns always bring it back.
 
 ## 4. Draft, save and approval
 
@@ -191,3 +198,11 @@ Made with test data (Dec 27 2026), not the live site.
 ### Small phone
 
 ![Small phone](images/phone-small.png)
+
+### Stretching a hallway to the end of a row
+
+![Stretching a hallway](images/stretch-hallway.png)
+
+### Phone: a yard with its stretch bars
+
+![Phone stretch bars](images/phone-stretch.png)
