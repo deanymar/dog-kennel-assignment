@@ -10,7 +10,7 @@ const staff=()=>role==="admin"||role==="site_staff",isAdmin=()=>role==="admin"; 
 const hasList=()=>(LIVE.list||[]).length>0;
 /* One list per screen. at: what to point at (or several, first one on screen wins). only: skip the step unless this is true.
  * show: "dog", "check", "early" or "form" opens that card first (facility only); "menu" opens the side menu. start: 1 = also part of the
- * short Get started walk (Facilities, then a facility, then Today). Add or change steps here. */
+ * short Get started walk (Facilities, then a facility, then Today). Full tutorial runs every list in turn. Add or change steps here. */
 const TOURS={
   /* ---------- index.html ---------- */
   home:{name:"Facilities",steps:[
@@ -23,7 +23,7 @@ const TOURS={
     {at:'#nav a[href="people.html"]',show:"menu",only:isAdmin,title:"People",text:()=>"Who can sign in, and what each person can do. Only admins see it."},
     {at:'#nav a[href="account.html"]',show:"menu",title:"Account",text:()=>"Your details and your password."},
     {at:"#pfb",title:"Sign out",text:()=>`Open your account or sign out here. The app also signs you out after ${CONFIG.IDLE_MINUTES===undefined?60:CONFIG.IDLE_MINUTES} minutes without activity.`},
-    {at:"#tourb",title:"Every page has one",text:()=>"How to use is on every page and explains the page you are on."}
+    {at:"#tourb",title:"Every page has one",text:()=>"How to use is on every page and explains the page you are on. Full tutorial, on this page, goes through all of them."}
   ]},
   /* ---------- facility.html, before a layout exists ---------- */
   empty:{name:"Facility",steps:[
@@ -78,7 +78,7 @@ const TOURS={
     {at:"#s-list",title:"The dogs behind the number",text:()=>"Each dog, when it leaves or left, and how much of its exit checklist is done. Overdue dogs come first."},
     {at:["#s-list a.kc","#s-list"],start:1,title:"Go to the kennel",text:()=>"Click a kennel link to jump to that kennel with the dog's card open. With a mouse, just hover the link to see the card"+(staff()?" and work from it here: tick the checklist or add a sibling.":" here.")},
     {at:"#s-by",title:"By facility",text:()=>"The same dogs counted per facility, and how many kennels are full."},
-    {at:"#tourb",start:1,only:()=>T0,title:"You are ready",text:()=>"Press How to use on any page for all of its steps."},
+    {at:"#tourb",start:1,only:()=>T0==="start",title:"You are ready",text:()=>"Press How to use on any page for all of its steps."},
     {at:"#tourb",title:"Keep it current",text:()=>"The page does not update by itself. Refresh it to see what others have changed."}
   ]},
   /* ---------- admin.html ---------- */
@@ -106,10 +106,11 @@ const TOURS={
     {at:"#a-sites",title:"Your facilities",text:()=>role==="site_staff"?"The facilities you are assigned to. Ask an admin if one is missing.":"You can open every facility."},
     {at:"#a-pw",title:"Change your password",text:()=>"Type your current password, then the new one twice. It needs at least 8 characters, and the button stays grey until both match."},
     {at:"#a-out",title:"Lost phone, or someone knows your password?",text:()=>"Sign out other devices keeps you signed in here only. Sign out everywhere includes this device. Change your password first."},
-    {at:"#pfb",title:"Sign out",text:()=>"To sign out of just this device, use this button."}
+    {at:"#pfb",title:"Sign out",text:()=>"To sign out of just this device, use this button."},
+    {at:"#tourb",only:()=>T0==="full",title:"That is everything",text:()=>"Press How to use on any page to see its steps again. Done takes you back to Facilities."}
   ]}
 };
-let T=null,T0=false;   /* T = the walkthrough that is running; T0 = it is the short Get started one */
+let T=null,T0="";   /* T = the walkthrough that is running; T0 = "start" for Get started, "full" for Full tutorial, "" for one page */
 /* Is the thing on screen (not hidden and has a size)? */
 const seen=e=>e&&e.getClientRects().length&&e.getBoundingClientRect().width>0;
 const wait=ms=>new Promise(z=>setTimeout(z,ms));
@@ -120,16 +121,17 @@ async function tourKey(){
   for(let i=0;i<60&&!LIVE;i++)await wait(100);
   return!LIVE?null:mode!=="view"?mode:LIVE.v?"view":"empty";
 }
-async function startTour(short){
-  if(T)return;const key=await tourKey();if(T)return;T0=short===true;
+async function startTour(kind){
+  if(T)return;const key=await tourKey();if(T)return;T0=kind||"";
   if(!key||!TOURS[key])return msg("Still loading. Try again in a moment.",1);
-  const steps=TOURS[key].steps.filter(s=>(!T0||s.start)&&(!s.only||s.only()));
+  const steps=TOURS[key].steps.filter(s=>(T0!=="start"||s.start)&&(!s.only||s.only()));
   const el=document.createElement("div");el.className="tour";
-  el.innerHTML='<div class="tour-hi" hidden></div><div class="tour-box" role="dialog" aria-modal="true" aria-labelledby="tour-t"><p class="m" id="tour-n"></p><h3 id="tour-t"></h3><p id="tour-x"></p><div class="mb"><button type="button" id="tour-end">Close</button><button type="button" id="tour-back">Back</button><button type="button" class="pri" id="tour-next">Next</button></div></div>';
+  el.innerHTML='<div class="tour-hi" hidden></div><div class="tour-box" role="dialog" aria-modal="true" aria-labelledby="tour-t"><div class="tour-top"><p class="m" id="tour-n"></p><button type="button" id="tour-skip" hidden>Skip page</button></div><h3 id="tour-t"></h3><p id="tour-x"></p><div class="mb"><button type="button" id="tour-end">Close</button><button type="button" id="tour-back">Back</button><button type="button" class="pri" id="tour-next">Next</button></div></div>';
   document.body.appendChild(el);
   if(typeof cardHide==="function")cardHide();
   T={el,n:0,go:0,steps,key,floor:key==="view"};
   el.querySelector("#tour-end").onclick=endTour;
+  el.querySelector("#tour-skip").onclick=tourOn;
   el.querySelector("#tour-back").onclick=()=>tourShow(T.n-1);
   el.querySelector("#tour-next").onclick=()=>T.n>=T.steps.length-1?tourOn():tourShow(T.n+1);
   document.addEventListener("keydown",tourKeys,true);addEventListener("resize",tourResize);
@@ -169,8 +171,9 @@ async function tourShow(n){
   if(s.show==="menu")$("#nav").classList.add("open");else closeNav();
   const x=[s.at].flat().map(a=>[...document.querySelectorAll(a)].find(seen)).find(Boolean);
   if(x&&!x.closest("#dogcard"))x.scrollIntoView({block:x.offsetHeight>innerHeight*.6?"nearest":"center",inline:"nearest"});
-  const q=i=>T.el.querySelector(i),last=n===T.steps.length-1&&!(T0&&T.key!=="stats");
-  q("#tour-n").textContent=`${T0?"Get started, ":""}${TOURS[T.key].name}: step ${n+1} of ${T.steps.length}`;q("#tour-t").textContent=s.title;q("#tour-x").textContent=s.text();
+  const q=i=>T.el.querySelector(i),pages=PAGES(),at=pages.indexOf(T.key),last=n===T.steps.length-1&&(!T0||at===pages.length-1);
+  q("#tour-skip").hidden=T0!=="full"||at===pages.length-1;
+  q("#tour-n").textContent=`${T0==="full"?`Page ${at+1} of ${pages.length}, `:T0?"Get started, ":""}${TOURS[T.key].name}: step ${n+1} of ${T.steps.length}`;q("#tour-t").textContent=s.title;q("#tour-x").textContent=s.text();
   q("#tour-back").disabled=!n;q("#tour-next").textContent=last?"Done":"Next";
   T.at=x||null;requestAnimationFrame(tourPlace);q("#tour-next").focus({preventScroll:true});
 }
@@ -189,16 +192,24 @@ function tourPlace(){
 }
 function endTour(){
   if(!T)return;document.removeEventListener("keydown",tourKeys,true);removeEventListener("resize",tourResize);clearTimeout(trT);
-  if(T.floor)tourClear();closeNav();T.el.remove();T=null;const b=$("#tourb");if(b)b.focus({preventScroll:true});
+  const edit=T0==="full"&&T.key==="edit";if(T.floor)tourClear();closeNav();T.el.remove();T=null;
+  if(edit){mode="view";draw()}   /* the full tutorial opened the editor itself, with nothing changed */
+  const b=$("#tourb");if(b)b.focus({preventScroll:true});
 }
-/* After the last step: How to use is done, Get started goes on to the next page. */
+/* The pages a longer walk goes through, in order: Get started is short, Full tutorial is everything this person can open. */
+const PAGES=()=>T0==="full"?["home","view","edit","stats",...(isAdmin()?["admin","people"]:[]),"account"]:["home","view","stats"];
+/* After the last step on a page: How to use is done, the longer walks go on to the next page. */
 function tourOn(){
-  const short=T0,key=T.key;endTour();if(!short||key==="stats")return;
-  if(key==="home"){
+  const kind=T0,key=T.key,next=kind&&PAGES()[PAGES().indexOf(key==="empty"?"edit":key)+1];endTour();
+  if(!kind)return;
+  if(!next){if(kind==="full")location.href="index.html";return}
+  if(next==="view"){
     /* The busiest facility has the most to show. */
     const s=(S.sites||[]).filter(x=>x.is_active!==false&&x.site_code&&KC&&KC[x.site_id]).sort((a,b)=>KC[b.site_id].full_kennels-KC[a.site_id].full_kennels)[0];
-    if(s){go("facility.html?s="+encodeURIComponent(s.site_code));return startTour(true)}}
-  location.href="stats.html?start=1";
+    if(s){go("facility.html?s="+encodeURIComponent(s.site_code));return startTour(kind)}
+    location.href="stats.html?start="+kind;return}
+  if(next==="edit"){startEdit();return startTour(kind)}
+  location.href=next+".html?start="+kind;
 }
 /* Whether this person has already used or closed Get started. Kept in this browser only, so a new device offers it once more. */
 const STARTED=()=>"started:"+S.me.id;
@@ -211,11 +222,13 @@ function startBox(none){
 }
 document.addEventListener("click",e=>{
   if(e.target.closest("#tourb"))return startTour();
+  if(e.target.closest("#tourfull")){setStarted();if($("#gs #gsgo"))$("#gs").remove();return startTour("full")}
   if(e.target.closest("#gsadd"))return $("#fopen").click();
   const yes=e.target.closest("#gsgo");if(!yes&&!e.target.closest("#gsno"))return;
-  setStarted();$("#gs").remove();if(yes)startTour(true);
+  setStarted();$("#gs").remove();if(yes)startTour("start");
 });
-/* Get started arriving from another page. */
-if(/[?&]start=1/.test(location.search))(async()=>{
+/* A longer walk arriving from another page. */
+const FROM=new URLSearchParams(location.search).get("start");
+if(FROM==="start"||FROM==="full")(async()=>{
   for(let i=0;i<100&&!$("#tourb");i++)await wait(100);if(!$("#tourb"))return;
-  history.replaceState(null,"",location.pathname);startTour(true)})();
+  history.replaceState(null,"",location.pathname);startTour(FROM)})();

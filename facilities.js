@@ -132,7 +132,7 @@ function slugFor(name){
 function drawList(){
   document.title="Facilities · Dog Kennel Assignment";
   const rows=(S.sites||[]).filter(s=>s.is_active!==false).sort((a,b)=>String(a.name||"").localeCompare(String(b.name||"")));
-  $("#app").innerHTML=`<div class="l-head"><div><h1>Facilities</h1><p class="m">Pick a facility to open its layout.</p></div><div class="l-acts"><button type="button" id="tourb">How to use</button></div></div>
+  $("#app").innerHTML=`<div class="l-head"><div><h1>Facilities</h1><p class="m">Pick a facility to open its layout.</p></div><div class="l-acts"><button type="button" id="tourfull">Full tutorial</button><button type="button" id="tourb">How to use</button></div></div>
     ${startBox(!rows.length)}${ADDING?`<div class="fform" data-enter="#fsave"><h2>New facility</h2><label>Name<input id="fname" type="text" maxlength="80" autocomplete="off"></label><label>Address<input id="faddr" type="text" maxlength="200" autocomplete="off"></label><div class="l-acts"><button class="pri" id="fsave">Save facility</button><button id="fcancel">Cancel</button></div></div>`:""}
     <div class="fgrid">${rows.map(s=>`<a class="fbox" href="facility.html?s=${encodeURIComponent(s.site_code||"")}" data-site="${s.site_id}"><div><p class="fn">${H(s.name||"(no name)")}</p><p class="fa">${H(s.address||"Address not entered yet")}</p></div>
       <div class="fc">${KC?KN((KC[s.site_id]||{}).kennels||0)+` &middot; ${(KC[s.site_id]||{}).full_kennels||0} full`:"Kennel count not available"}</div></a>`).join("")}

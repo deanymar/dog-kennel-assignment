@@ -69,6 +69,7 @@ Kennel assignment app for The Dog Stop. Plain HTML, CSS and JavaScript on GitHub
 | K25 | Dec 27 2026 | Every page has its own How to use, and so does the layout editor. Steps say plainly when something is not switched on yet. |
 | K26 | Dec 27 2026 | The Today numbers filter the dogs and facilities below. A kennel link goes to that kennel with its card open. |
 | K27 | Dec 27 2026 | Get started is offered on the Facilities page to anyone who has not used or closed it in that browser, not only when there are no facilities, because a new person at a set-up facility needs it most. With no facilities it shows the setup steps instead. |
+| K29 | Dec 27 2026 | Full tutorial, on the Facilities page only, goes through every page this person can open, for a new manager on a shared login. |
 
 ## Working notes
 - Every database change is a numbered migration in `supabase/migrations/`, added to git on the day it is applied.
