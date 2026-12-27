@@ -47,7 +47,8 @@ async function fetchLayout(id){
     const p=await sb.from("profiles").select("user_id,first_name,last_name,display_name").in("user_id",who);
     (p.data||[]).forEach(x=>NAMES[x.user_id]=((x.first_name||"")+" "+(x.last_name||"")).trim()||x.display_name);
   }
-  return CACHE[id]={dogs:dg.error?null:dg.data||[],   /* null = could not be read, so a kennel never says Empty by mistake */
+  const dogs=dg.error?null:await signPhotos(dg.data||[]);
+  return CACHE[id]={dogs,   /* null = could not be read, so a kennel never says Empty by mistake */
     v:f.data?f.data.version:0,w:f.data?+f.data.floor_w:80,h:f.data?+f.data.floor_h:50,items:(it.data||[]).map(LK.fromDb),req,
     back:mine&&mine.status==="rejected"?mine:null,draft:d?{items:d.items.map(LK.fromDb),w:+d.floor_w,h:+d.floor_h,base:d.base_version,at:d.updated_at}:null};
 }
@@ -105,7 +106,7 @@ async function openFacility(code){
   SITE=s;document.title=(s.name||"Facility")+" · Dog Kennel Assignment";
   const had=CACHE[s.site_id];if(had){LIVE=had;draw()}else $("#app").innerHTML=head("");
   /* Check for anything newer, quietly. Only redraw if something changed and the person has not started editing. */
-  const was=JSON.stringify(had||null);if(await loadLayout()){if(mode==="view"&&JSON.stringify(LIVE)!==was)draw();else if(mode!=="view"&&had){LIVE.draft=had.draft}}
+  const same=c=>JSON.stringify(c||null,(k,v)=>k==="photo_url"?undefined:v),was=same(had);if(await loadLayout()){if(mode==="view"&&same(LIVE)!==was)draw();else if(mode!=="view"&&had){LIVE.draft=had.draft}}
 }
 /* Kennel count per facility, for the home page boxes. */
 async function loadCounts(){const r=await sb.from("facility_kennel_counts").select("site_id,kennels,full_kennels");KC=r.error?null:Object.fromEntries((r.data||[]).map(x=>[x.site_id,x]))}
@@ -199,9 +200,9 @@ const when=t=>t?new Date(t).toLocaleString([],{month:"short",day:"numeric",hour:
 function age(d){const b=new Date(d+"T12:00"),n=new Date(),m=(n.getFullYear()-b.getFullYear())*12+n.getMonth()-b.getMonth()-(n.getDate()<b.getDate()?1:0);return m<24?plural(Math.max(0,m),"mo"):Math.floor(m/12)+" yrs"}
 /* Whole days past the planned check-out, 0 if not late. */
 const late=d=>d?Math.max(0,Math.round((new Date().setHours(12,0,0,0)-new Date(d+"T12:00"))/864e5)):0;
-/* One dog as a license. Only pictures from the site's own images folder are shown until photo upload exists. */
+/* One dog as a license. photo_url is set by signPhotos in checkin.js. */
 function dogCard(d,i){
-  const name=[d.first_name,d.last_name].filter(Boolean).join(" "),pic=/^images\/[\w\/-]+\.(jpg|png|webp)$/.test(d.photo_path||"")?d.photo_path:"",o=late(d.check_out_date);
+  const name=[d.first_name,d.last_name].filter(Boolean).join(" "),pic=d.photo_url||"",o=late(d.check_out_date);
   const f=(l,v,c)=>`<div${c?` class="${c}"`:""}><dt>${l}</dt><dd>${v}</dd></div>`;
   return `<article class="dl"><div class="dl-top"><span>The Dog Stop</span><b>${H(title(i))}</b></div><div class="dl-in">
     <div class="dl-ph">${pic?`<img src="${H(pic)}" alt="${H(name)}">`:`<span>No photo</span>`}<small>No. ${String(d.dog_id).padStart(5,"0")}</small></div>
