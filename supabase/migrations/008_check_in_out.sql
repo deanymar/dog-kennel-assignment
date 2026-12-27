@@ -3,6 +3,7 @@
 -- SOURCE: Dean's request, Dec 27 2026. Decisions K15 and K16.
 -- ACCESS: admin at every facility; site_staff only at facilities they are assigned to; purchaser cannot. Nobody gets new direct writes on
 --         the tables: the three functions below check the person, then write only these fields.
+-- Applied to Supabase project Dog Kennel Assignment (mdrmtmlysnpugejpkyzc) as migration 008_check_in_out. [Dec 27 2026]
 -- Rollback: drop function public.check_in(bigint, uuid, jsonb, jsonb), private.check_in(bigint, uuid, jsonb, jsonb),
 --   public.check_out(bigint), private.check_out(bigint), public.find_dogs(bigint, text), private.find_dogs(bigint, text),
 --   private.can_handle_dogs(bigint); then drop view public.kennel_dogs, run section 5 of 007 again (and the counts view after it);
