@@ -5,7 +5,7 @@
  *      sent to an admin. The database enforces that (migration 006), not this page.
  * READS: sites, facility_layouts, layout_items, layout_requests, layout_drafts, facility_kennel_counts, kennel_dogs (who is in each kennel), profiles (admins, for names).
  * WRITES: the functions save_layout, review_layout and delete_layout; your own row in layout_drafts; withdrawing your own request; sites (Add box).
- * LOADED BY: index.html and facility.html, after app.js and layout.js (the maths).
+ * LOADED BY: index.html and facility.html, after app.js, layout.js (the maths), checkin.js (check-in, pickup) and tour.js (How to use).
  * SOURCE: Dean's requests, Dec 27 2026. Decisions K9 to K11. Patterns: restaurant floor-plan editors, and the fill handle from Excel.
  */
 /* ---------- State ----------
@@ -118,7 +118,7 @@ function slugFor(name){
 function drawList(){
   document.title="Facilities · Dog Kennel Assignment";
   const rows=(S.sites||[]).filter(s=>s.is_active!==false).sort((a,b)=>String(a.name||"").localeCompare(String(b.name||"")));
-  $("#app").innerHTML=`<div class="l-head"><div><h1>Facilities</h1><p class="m">Pick a facility to open its layout.</p></div></div>
+  $("#app").innerHTML=`<div class="l-head"><div><h1>Facilities</h1><p class="m">Pick a facility to open its layout.</p></div><div class="l-acts"><button type="button" id="tourb">How to use</button></div></div>
     ${ADDING?`<div class="fform" data-enter="#fsave"><h2>New facility</h2><label>Name<input id="fname" type="text" maxlength="80" autocomplete="off"></label><label>Address<input id="faddr" type="text" maxlength="200" autocomplete="off"></label><div class="l-acts"><button class="pri" id="fsave">Save facility</button><button id="fcancel">Cancel</button></div></div>`:""}
     <div class="fgrid">${rows.map(s=>`<a class="fbox" href="facility.html?s=${encodeURIComponent(s.site_code||"")}" data-site="${s.site_id}"><div><p class="fn">${H(s.name||"(no name)")}</p><p class="fa">${H(s.address||"Address not entered yet")}</p></div>
       <div class="fc">${KC?KN((KC[s.site_id]||{}).kennels||0)+` &middot; ${(KC[s.site_id]||{}).full_kennels||0} full`:"Kennel count not available"}</div></a>`).join("")}
@@ -143,7 +143,7 @@ function startEdit(from){
 }
 /* Back link, facility name and address, and the screen's buttons. */
 function head(acts){return `<a class="l-back" href="index.html">&larr; Facilities</a>
-  <div class="l-head"><div><h1>${H(SITE.name||"Facility")}</h1><p class="m">${H(SITE.address||"Address not entered yet")}</p></div><div class="l-acts">${acts}</div></div>`}
+  <div class="l-head"><div><h1>${H(SITE.name||"Facility")}</h1><p class="m">${H(SITE.address||"Address not entered yet")}</p></div><div class="l-acts"><button type="button" id="tourb">How to use</button>${acts}</div></div>`}
 /* Kennel totals by type under the floor. */
 function legend(items){
   const c={};items.forEach(i=>c[i.kind]=(c[i.kind]||0)+1);
@@ -209,18 +209,19 @@ function dogCard(d,i){
       ${f("Born",d.date_of_birth?`${H(day(d.date_of_birth))} (${age(d.date_of_birth)})`:"Not entered","all")}
       ${f("Feeding",d.feeding_code?`<button type="button" class="dl-code" aria-label="${H(d.feeding_code+": "+d.feeding_description)}">${H(d.feeding_code)}<span class="dl-tip" aria-hidden="true">${H(d.feeding_description)}</span></button>`:"Not entered")}
       ${f("Medicine",d.needs_medicine?'<b class="dl-med">Yes</b>':"No")}
-      ${f("Check-in",H(day(d.check_in_date)))}${f("Check-out",H(day(d.check_out_date))+(o?`<b class="dl-late">${plural(o,"day")} late</b>`:""))}
-      ${f("Arrived",H(when(d.actual_check_in)))}${f("Picked up",H(when(d.actual_check_out)))}
+      ${f("Check-in",H(day(d.check_in_date)))}${f("Check-out",H(day(d.check_out_date))+(d.check_out_time?", "+H(clock(d.check_out_time)):"")+(o?`<b class="dl-late">${plural(o,"day")} late</b>`:""))}
+      ${f("Arrived",H(when(d.actual_check_in)))}${f("Picked up",canHandle()?`<button type="button" class="dl-pick" data-stay="${d.stay_id}">Mark picked up</button>`:H(when(d.actual_check_out)))}
       ${f("Brought",H((d.brought_items||[]).join(", ")||"Nothing"),"all")}</dl></div></div></article>`;
 }
-let cardT=0,cardFor=null;
+let cardT=0,cardFor=null,pinned=false;   /* pinned = opened by a click, so it stays until you click away */
+const clock=t=>new Date("2000-01-01T"+t).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
 /* Hide the card. */
-function cardHide(){clearTimeout(cardT);cardFor=null;const c=$("#dogcard");if(c)c.remove()}
+function cardHide(){clearTimeout(cardT);cardFor=null;pinned=false;const c=$("#dogcard");if(c)c.remove()}
 /* Show the card for one kennel, next to it, never off the screen. */
 function cardShow(id){
   clearTimeout(cardT);const i=LIVE&&LIVE.items.find(x=>x.id===id),el=itemEl(id);if(!i||!el||mode!=="view"||cardFor===id)return;cardHide();cardFor=id;
   const dogs=inKennel(id),c=document.createElement("div");c.id="dogcard";c.setAttribute("role","status");
-  c.innerHTML=!LIVE.dogs?`<div class="dl-none"><b>${H(title(i))}</b>Dogs could not be loaded. Refresh the page.</div>`:dogs.length?dogs.map(d=>dogCard(d,i)).join(""):`<div class="dl-none"><b>${H(title(i))}</b>Empty</div>`;
+  c.innerHTML=!LIVE.dogs?`<div class="dl-none"><b>${H(title(i))}</b>Dogs could not be loaded. Refresh the page.</div>`:dogs.length?dogs.map(d=>dogCard(d,i)).join(""):`<div class="dl-none"><b>${H(title(i))}</b>Empty${canHandle()?"<span>Click to check a dog in</span>":""}</div>`;
   document.body.appendChild(c);
   /* Below, above, right or left: whichever covers the fewest other kennels, so you can keep moving along a row. Kept on the screen. */
   const k=el.getBoundingClientRect(),w=c.offsetWidth,h=c.offsetHeight,g=8,W=document.documentElement.clientWidth,fit=(v,max)=>Math.max(g,Math.min(v,max-g));
@@ -230,10 +231,11 @@ function cardShow(id){
     .reduce((m,q)=>{const n=cost(q);return n<m.n?{...q,n}:m},{n:Infinity,x:g,y:g});
   c.style.left=best.x+"px";c.style.top=best.y+"px";
   if(c.scrollHeight>innerHeight-2*g)c.style.overflow="auto";   /* only when several dogs are too tall for the screen */
+  c.onclick=e=>{const b=e.target.closest(".dl-pick");if(!b)return;pinned=true;pickUp(dogs.find(d=>d.stay_id==b.dataset.stay),b.parentNode)};
   c.onpointerenter=()=>clearTimeout(cardT);c.onpointerleave=e=>{if(e.pointerType==="mouse")cardSoon(null)};
 }
 /* Show (or, with null, hide) after a short pause, so crossing a row does not flicker and the mouse can reach the card. */
-function cardSoon(id){clearTimeout(cardT);cardT=setTimeout(()=>id?cardShow(id):cardHide(),id?(cardFor?150:80):250)}
+function cardSoon(id){clearTimeout(cardT);if(pinned)return;cardT=setTimeout(()=>id?cardShow(id):cardHide(),id?(cardFor?150:80):250)}
 /* Mark who is in, and attach hover, tap and keyboard to the kennels on the floor. */
 function wireCards(){
   const f=$("#floor"),ken=e=>{const t=e.target.closest(".l-it");return t&&LK.isKennel(LIVE.items.find(i=>i.id===t.dataset.id))?t.dataset.id:null};
@@ -243,15 +245,20 @@ function wireCards(){
     if(!d.length)return;e.classList.add("full");const s=e.querySelector("small");s?s.textContent=names:e.insertAdjacentHTML("beforeend",'<i class="l-in"></i>')});
   f.onpointerover=e=>{if(e.pointerType==="mouse")cardSoon(ken(e))};
   f.onpointerleave=e=>{if(e.pointerType==="mouse")cardSoon(null)};
-  f.onclick=e=>{const id=ken(e);id?cardShow(id):cardHide()};
-  f.addEventListener("focusin",e=>{if(e.target.matches(":focus-visible"))cardShow(ken(e))});
+  f.onclick=e=>{const id=ken(e);id?kennelOpen(id):cardHide()};
+  f.addEventListener("focusin",e=>{if(!pinned&&e.target.matches(":focus-visible"))cardShow(ken(e))});
   $("#stage").addEventListener("scroll",cardHide);
 }
-addEventListener("scroll",cardHide,{passive:true});
-document.addEventListener("pointerdown",e=>{if(cardFor&&!e.target.closest("#dogcard,.l-it"))cardHide()});
+/* Click, tap or Enter on a kennel: an empty one opens check-in; a full one keeps its card open. */
+function kennelOpen(id){
+  if(LIVE.dogs&&!inKennel(id).length&&canHandle())return openCheckIn(id);
+  cardShow(id);pinned=true;
+}
+addEventListener("scroll",()=>{if(!pinned)cardHide()},{passive:true});
+document.addEventListener("pointerdown",e=>{if(cardFor&&!e.target.closest("#dogcard,.l-it,.ov"))cardHide()});
 document.addEventListener("keydown",e=>{
   if(e.key==="Escape"&&cardFor)return cardHide();
-  const t=e.target.closest&&e.target.closest(".l-it");if(mode==="view"&&t&&(e.key==="Enter"||e.key===" ")){e.preventDefault();cardShow(t.dataset.id)}});
+  const t=e.target.closest&&e.target.closest(".l-it");if(mode==="view"&&t&&!document.querySelector(".ov")&&(e.key==="Enter"||e.key===" ")){e.preventDefault();kennelOpen(t.dataset.id)}});
 
 /* ---------- Review a proposed layout ---------- */
 function drawReview(){

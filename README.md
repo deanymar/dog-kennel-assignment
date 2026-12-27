@@ -35,7 +35,9 @@ Kennel assignment app for The Dog Stop. Plain HTML, CSS and JavaScript on GitHub
 - [x] Facility layouts: live layout, requests waiting for approval, private drafts (migration 006, applied Dec 27 2026).
 - [ ] Task list for admins, showing layouts waiting for approval (today they show as a banner on the facility).
 - [x] Dogs in kennels: hover card, feeding codes, medicine flag, full count, delete a layout with your password (migration 007, applied Dec 27 2026).
-- [ ] Add a dog, check in and check out from the app, upload photos.
+- [ ] Check a dog in on an empty kennel and mark it picked up (migration 008, written and tested, not applied yet).
+- [x] How to use walkthrough.
+- [ ] Upload dog photos from the app.
 - [ ] Role tests for admin, purchaser and site_staff.
 
 ## Decisions
@@ -54,6 +56,9 @@ Kennel assignment app for The Dog Stop. Plain HTML, CSS and JavaScript on GitHub
 | K11 | Dec 27 2026 | index.html and facility.html are one screen (facilities.js), so clicking between them has no page load. Unfinished layouts save by themselves as a private draft on the person's account. |
 | K12 | Dec 27 2026 | Hovering (or tapping) a kennel shows the dog in it as a driver's-license card, or Empty. Feeding uses the codes from work (SID, BID, TID, FF), kept in the table `feeding`; the code shows and its meaning appears on hover. Staff may read dogs only at facilities they are assigned to. |
 | K13 | Dec 27 2026 | Deleting a whole layout is for admins, needs the password typed again (checked by the database too), and is refused while a dog is in one of its kennels. |
+| K15 | Dec 27 2026 | Click an empty kennel to check a dog in. Typing the name of a dog already on file fills in its last name, birthday, feeding and medicine; everything can be changed. One dog per kennel for now. |
+| K16 | Dec 27 2026 | Admins, and staff at their own facilities, can check in and mark picked up. Pickup asks first and takes the time from the database. |
+| K17 | Dec 27 2026 | A How to use button walks through the real screens step by step. Nothing can be changed while it runs. |
 
 ## Working notes
 - Every database change is a numbered migration in `supabase/migrations/`, added to git on the day it is applied.
