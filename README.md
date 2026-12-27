@@ -66,6 +66,9 @@ Kennel assignment app for The Dog Stop. Plain HTML, CSS and JavaScript on GitHub
 | K22 | Dec 27 2026 | A kennel takes up to 4 dogs, added with Add sibling. Dogs that share a kennel are remembered as siblings, and picking one adds the others to the form. Each keeps its own exit checklist. Remove permanently breaks a sibling link and keeps the dog. |
 | K23 | Dec 27 2026 | Dogs sharing a kennel share check-in and check-out dates. Different dates need a confirmation, and Leaving today moves them all. |
 | K24 | Dec 27 2026 | One exit checklist per kennel: dogs that share it go home together. The Today page opens the same dog card from its kennel links. |
+| K25 | Dec 27 2026 | Every page has its own How to use, and so does the layout editor. Steps say plainly when something is not switched on yet. |
+| K26 | Dec 27 2026 | The Today numbers filter the dogs and facilities below. A kennel link goes to that kennel with its card open. |
+| K27 | Dec 27 2026 | Get started is offered on the Facilities page to anyone who has not used or closed it in that browser, not only when there are no facilities, because a new person at a set-up facility needs it most. With no facilities it shows the setup steps instead. |
 
 ## Working notes
 - Every database change is a numbered migration in `supabase/migrations/`, added to git on the day it is applied.

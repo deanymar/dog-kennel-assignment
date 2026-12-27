@@ -50,6 +50,14 @@ const secretHits = listFiles(ROOT).filter((file) => {
 const realHits = secretHits;
 ok("no secret key (sb_secret_) anywhere in the repo", realHits.length === 0);
 
+// Every page has its own How to use (K25). [Dec 27 2026]
+const tour = fs.readFileSync(path.join(ROOT, "tour.js"), "utf8");
+for (const page of fs.readdirSync(ROOT).filter((f) => f.endsWith(".html"))) {
+  const html = fs.readFileSync(path.join(ROOT, page), "utf8");
+  const key = (html.match(/<body[^>]*data-page="(\w+)"/) || [0, "home"])[1];
+  ok(page + " loads tour.js and has its own steps", html.includes('src="tour.js"') && tour.includes(`  ${key}:{name:`));
+}
+
 // Layout editor maths (layout.js). [Dec 27 2026]
 const LK = require("../layout.js");
 const K = (id, label, x = 0, y = 0, more = {}) => ({ id, kind: "regular", label, x, y, w: 4, h: 6, side: "bottom", end: "start", ...more });

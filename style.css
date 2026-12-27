@@ -106,3 +106,10 @@ textarea{width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);b
 
 /* The red pages give every button a pink hover, which hid the white menu lines. [Dec 27 2026] */
 body.ds header .hb:hover:not(:disabled){background:rgba(255,255,255,.16)}
+/* How to use (tour.js), on every page [Dec 27 2026, K25]. .howto = the line that holds its button on pages without a heading row. */
+.tour{position:fixed;inset:0;z-index:80}
+.tour.dim{background:rgba(0,0,0,.5)}
+.tour-hi{position:fixed;border:3px solid var(--focus);border-radius:10px;box-shadow:0 0 0 9999px rgba(0,0,0,.5);pointer-events:none}
+.tour-box{position:fixed;width:min(340px,calc(100vw - 20px));background:var(--card);border:1px solid var(--line-strong);border-radius:12px;padding:16px;box-shadow:0 10px 30px rgba(40,35,40,.3)}
+body.ds .tour-box p{margin:0 0 12px}body.ds .tour-box h3{margin:0 0 6px;font-size:18px}
+.howto{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}body.ds .howto p{margin:0!important}.howto button{flex:none}

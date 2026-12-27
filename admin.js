@@ -11,7 +11,7 @@ async function loadList(){
   LIST=r.data||[];drawAdmin();
 }
 function drawAdmin(){
-  $("#app").innerHTML=`<h1>Admin</h1><div class="card"><h2>Exit checklist</h2>
+  $("#app").innerHTML=`<div class="l-head"><h1>Admin</h1><div class="l-acts"><button type="button" id="tourb">How to use</button></div></div><div class="card"><h2>Exit checklist</h2>
     <p class="m">Every dog leaving today gets this list. When the last step is ticked, the dog is checked out.</p>
     <ul class="rows">${LIST.map((c,n)=>`<li data-id="${c.item_id}"><input type="text" maxlength="80" value="${H(c.label)}" aria-label="Step ${n+1}">
       <button type="button" data-up ${n?"":"disabled"} aria-label="Move ${H(c.label)} up">&uarr;</button><button type="button" data-del aria-label="Delete ${H(c.label)}">Delete</button></li>`).join("")}</ul>
