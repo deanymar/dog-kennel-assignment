@@ -208,7 +208,7 @@ async function bizTz(){
  */
 function toEmail(u){u=String(u||"").trim().toLowerCase();return u.indexOf("@")>=0?u:u+"@"+(CONFIG.AUTH_DOMAIN||"staff.dogstop.invalid")}
 function login(){
-  $("#app").innerHTML=`<div class="card" style="max-width:360px;margin:40px auto"><h2>Sign in</h2><div class="g" style="grid-template-columns:1fr"><label>Username<input id="em" type="text" autocapitalize="none" autocorrect="off" autocomplete="username"></label><label>Password<input id="pw" type="password" autocomplete="current-password"></label><button class="pri" id="in">Sign in</button></div></div>`;
+  $("#app").innerHTML=`<div class="card" style="max-width:360px;margin:40px auto"><h2>Sign in</h2><p class="m">Use the username and password you were given. If you have none or forgot them, ask an admin.</p><div class="g" style="grid-template-columns:1fr"><label>Username<input id="em" type="text" autocapitalize="none" autocorrect="off" autocomplete="username"></label><label>Password<input id="pw" type="password" autocomplete="current-password"></label><button class="pri" id="in">Sign in</button></div></div>`;
   $("#in").onclick=async()=>{const u=$("#em").value.trim();if(!u||!$("#pw").value)return msg("Enter your username and password.",1);
     $("#in").disabled=true;
     const{error}=await sb.auth.signInWithPassword({email:toEmail(u),password:$("#pw").value});

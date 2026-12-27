@@ -82,7 +82,7 @@ line shows what they lined up with. Off: they stay exactly where you let go. Hol
 
 - A kennel has a **green border** when its dog's check-out date is today or has passed.
 - Its card has one **Exit checklist** tab. In a shared kennel it covers every dog leaving from it: one tick counts for each, and they are checked out together.
-- On the Today page, hovering or tapping a kennel link opens the same card. Ticking the last step checks the dog out and empties the kennel.
+- On the Today page, click a number to list those dogs. Hovering a kennel link shows the same card; clicking it goes to the kennel with the card open. Ticking the last step checks the dog out and empties the kennel.
 - Owner early, or no check-out date? Press **Leaving today** on the card.
 - An admin adds, renames, reorders and deletes steps on the **Admin** page. With no steps, the card has **Mark picked up** instead.
 - The **Today** page lists who is here, who is leaving and who went home.
@@ -125,14 +125,16 @@ The view `kennel_dogs` joins these. Test dogs: `supabase/test_dogs.sql` (how to 
 fills in last name, birthday, feeding and medicine. Set check-in (now, unless changed), check-out date and time, and what was brought
 (commas or new lines, with spell check). Press **Check in**.
 
-**Pickup:** click the kennel to keep its card open, press **Mark picked up** and confirm. The time is recorded and the kennel is empty.
+**Pickup:** tick the **Exit checklist** on the card. The last tick records the time and empties the kennel. If the checklist has no steps, the
+card shows **Mark picked up** instead.
 The visit stays on file.
 
 Admins can do both anywhere, staff at their own facilities, purchasers cannot. Both go through `check_in()` and `check_out()` (008).
 
 ### How to use
 
-The **How to use** button walks through the real screens. The steps are the `TOUR` list at the top of `tour.js`.
+Every page has a **How to use** button that explains that page on the real screen; the layout editor and the review screen have their own.
+The steps are the `TOURS` lists at the top of `tour.js`, one per page. Nothing can be saved while it runs.
 
 ### Delete a whole layout
 
