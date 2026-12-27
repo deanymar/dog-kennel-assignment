@@ -2,24 +2,40 @@
 
 Kennel assignment app for The Dog Stop. Plain HTML, CSS and JavaScript on GitHub Pages, with a Supabase database. Separate from the order tracker (`deanymar/dog-stop-inventory`) and its Supabase project.
 
+**Kennels, in detail:** [docs/KENNELS.md](docs/KENNELS.md)
+
+## What it does
+- One box per facility with its address and kennel count.
+- A top-down layout editor: drag in kennels, yards and hallways.
+- Drafts save by themselves. An admin's save goes live; anyone else's waits for approval.
+- Staff, roles and facility access (account creation is not working yet, see the end of that doc).
+
 ## Where things are
 - **Supabase project:** Dog Kennel Assignment (`mdrmtmlysnpugejpkyzc`, us-east-2). Its URL is in `config.js`.
-- **Pages:** `people.html` (staff and roles), `account.html` (sign-in and account).
+- **Pages:** `index.html` and `facility.html` (facilities and layouts), `people.html` (staff and roles), `account.html` (your account).
+- **Facility code:** `facilities.js`, `layout.js`, `facilities.css`.
 - **Shared code:** `app.js` (helpers used by every page), `style.css` (look and feel), `config.js` (project URL and publishable key only).
 - **Rules:** `CLAUDE.md` (working rules), `CONTRIBUTING.md` (branches and deploys), `DESIGN.md` (visual rules).
 - **Database:** `supabase/migrations/` (plain SQL, applied in order). `supabase/SECURITY_REVIEW.md` (security checks and fixes).
 
-## Status (Dec 25, 2026)
+## Run and test
+- Locally: `npx serve .` from the repo root, then open the address it prints. It uses the **live** database.
+- Checks: `cd tests && npm test`.
+
+## Status (Dec 27, 2026)
 - [x] Project created in Supabase.
 - [x] Core people and admin tables with row-level security (migration 001).
 - [x] Anonymous access and dangerous table privileges removed (migration 002).
 - [x] Dogs and stays tables with row-level security and the dog_stay_summary view (migration 003, applied Dec 25 2026).
 - [x] Optional dog photo path column (migration 004, applied Dec 25 2026). Image storage bucket not created yet.
-- [x] Security advisor: no lints.
+- [x] Security advisor: one warning (leaked-password protection is off).
 - [x] Order-tracker links removed from the top bar (only People and Account remain). Page content still to test against the new project.
 - [x] First admin account created in Supabase (Dec 25 2026) and set to admin on the profiles table.
+- [x] Facility address column (migration 005, applied Dec 27 2026).
+- [x] Facility layouts: live layout, requests waiting for approval, private drafts (migration 006, applied Dec 27 2026).
+- [ ] Task list for admins, showing layouts waiting for approval (today they show as a banner on the facility).
+- [ ] Dogs in kennels: link stays to the kennels on the layout.
 - [ ] Role tests for admin, purchaser and site_staff.
-- [ ] Kennel tables designed (waiting on Dean's data description).
 
 ## Decisions
 | # | Date | Decision |
@@ -32,6 +48,9 @@ Kennel assignment app for The Dog Stop. Plain HTML, CSS and JavaScript on GitHub
 | K6 | Dec 25 2026 | Only index, People and Account stay. Order, SKU, supplier, product-group, usage and task code is removed from app.js, since those tables do not exist in this project. |
 | K7 | Dec 25 2026 | Dogs and stays are separate tables. Kennel is blank on stays until the kennels table exists; then populate stays.kennel_id and add the foreign key in the same migration. |
 | K8 | Dec 27 2026 | Facility address is a nullable text column on the existing sites table (migration 005). The table keeps its name for now; the UI calls each row a facility. Renaming the table is a separate decision. |
+| K9 | Dec 27 2026 | Anyone who can open a facility may draw its layout. An admin's save goes live. Anyone else's save waits as a request until an admin approves it or sends it back. The database enforces this. Kennel numbers are unique within a facility. |
+| K10 | Dec 27 2026 | On the layout every kennel is a red square with a yellow door (Dean's choice). Types are told apart by icon and word: luxury has a gold border, barber is dark red, utility is dark. |
+| K11 | Dec 27 2026 | index.html and facility.html are one screen (facilities.js), so clicking between them has no page load. Unfinished layouts save by themselves as a private draft on the person's account. |
 
 ## Working notes
 - Every database change is a numbered migration in `supabase/migrations/`, added to git on the day it is applied.

@@ -1,11 +1,9 @@
 <!doctype html>
 <!--
-  FILE: facility.html = one facility's layout page. PLACEHOLDER until Dean describes the layout.
-  WHAT: shows the facility name and address from the sites table. The kennel layout is not built yet.
-  WHY: the facility list links here, so the link works now and the layout can be added later without changing the list.
-  Reads: sites (through app.js loadData). No writes.
-  SOURCE: Dean's request, Dec 27 2026 ("I will explain how I want the layout"). [DESIGN v2, Dec 27 2026]
-  Loads: supabase-js (CDN), config.js, app.js, then the script below.
+  FILE: facility.html = ONE FACILITY from above, at facility.html?s=its-code.
+  WHAT: a shell only. facilities.js draws the screen and facilities.css styles it. index.html and facility.html load the same files, so
+        moving between them needs no page load.
+  WHY: Dean asked for no refresh and no loading screen when clicking. SOURCE: Dean's request, Dec 27 2026 (decision K11).
 -->
 <html lang="en">
 <head>
@@ -13,38 +11,15 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Facility · Dog Kennel Assignment</title>
 <link rel="stylesheet" href="style.css">
-<style>
-body.ds{background:#F6F5F3;color:#252328;font-size:16px;line-height:1.5}
-body.ds main{max-width:1080px;padding:24px 24px 40px}
-@media(max-width:620px){body.ds main{padding:16px 16px 30px}}
-body.ds .card{background:#FFFFFF;border:1px solid #E5E0DC;border-radius:12px;padding:20px;margin-bottom:16px}
-body.ds .m{font-size:14px;color:#686368}
-body.ds a.back{color:#8C1121;font-weight:700;display:inline-flex;align-items:center;min-height:48px}
-body.ds :focus-visible{outline:3px solid #1664C0;outline-offset:4px}
-</style>
+<link rel="stylesheet" href="facilities.css">
 </head>
 <body class="ds">
 <main id="app"></main>
-<div id="msg"></div>
+<div id="msg" role="status"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
 <script src="app.js"></script>
-<script>
-/* Placeholder. The layout (kennels and their status) is added once Dean describes it. */
-function facilityPage(){
-  const code=new URLSearchParams(location.search).get("s")||"";
-  const f=(S.sites||[]).find(s=>s.site_code===code);
-  if(!f){
-    $("#app").innerHTML=`<p><a class="back" href="index.html">&larr; Facilities</a></p>
-      <div class="card"><p>That facility was not found. It may have been turned off or the link is out of date.</p></div>`;
-    return;
-  }
-  $("#app").innerHTML=`<p><a class="back" href="index.html">&larr; Facilities</a></p>
-    <h1 style="font-size:clamp(2rem,5vw,3rem);font-weight:700;letter-spacing:-.045em;line-height:1.1;margin:0 0 8px">${H(f.name||"Facility")}</h1>
-    <p class="m">${f.address?H(f.address):"Address not entered yet"}</p>
-    <div class="card"><p>The kennel layout for this facility is not built yet.</p></div>`;
-}
-start("facility",facilityPage);
-</script>
+<script src="layout.js"></script>
+<script src="facilities.js"></script>
 </body>
 </html>

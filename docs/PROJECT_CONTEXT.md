@@ -1,5 +1,7 @@
 # Project context: Dog Kennel Assignment (The Dog Stop)
 
+> Snapshot from Dec 25 2026, kept for background. For how the app works now, read [KENNELS.md](KENNELS.md).
+
 Paste this file into a new Claude project as context. It describes the app, how we work, and where things stand as of Dec 25, 2026.
 
 ## 1. Who and what

@@ -17,6 +17,9 @@ Structure only. No secrets, no real rows, no staff names or usernames in this fi
 1. **Anonymous full grants (fixed, 002).** RLS blocked anonymous reads and writes, but `TRUNCATE` ignores RLS. Revoked.
 2. **Authenticated `TRUNCATE`/`REFERENCES`/`TRIGGER` (fixed, 002).** Revoked. Logged-in users keep `SELECT`, `INSERT`, `UPDATE`, `DELETE`, which RLS then filters.
 
+3. **Layout tables (006, applied Dec 27 2026).** `facility_layouts`, `layout_items`, `layout_requests`, `layout_drafts`: RLS on, no `anon` access, no `TRUNCATE`. Only an admin can change a live layout. A sent request cannot be edited, only withdrawn. A draft is readable only by its owner. Checked on a local Postgres with each role; on the live project, RLS and grants were confirmed and an admin save was tested and rolled back. Security advisor: only the leaked-password warning. `authenticated` gets `USAGE` on schema `private` so the save functions can call the role helpers.
+4. **Open: `dogs`, `stays` and `dog_stay_summary` (003) still let `authenticated` `TRUNCATE`.** `TRUNCATE` ignores RLS. Needs a small migration like 002.
+
 ## Still to decide / do
 - Users are not created yet. Passwords and sign-in are not tested in this project.
 - Test RLS per role once there are test accounts: admin, purchaser, site_staff, and a site_staff user with no assignment.
