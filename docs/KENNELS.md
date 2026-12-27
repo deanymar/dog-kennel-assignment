@@ -94,6 +94,21 @@ driver's license: photo on the left, details on the right. A full kennel also sh
 
 The view `kennel_dogs` joins these. Test dogs: `supabase/test_dogs.sql` (how to remove them is at the top of that file).
 
+### Check in and pickup
+
+**Check in:** on the saved layout, click an empty kennel. A blank card opens, laid out like the dog card. Type the pet's name; a dog already on file is offered underneath, and picking it
+fills in last name, birthday, feeding and medicine. Set check-in (now, unless changed), check-out date and time, and what was brought
+(commas or new lines, with spell check). Press **Check in**.
+
+**Pickup:** click the kennel to keep its card open, press **Mark picked up** and confirm. The time is recorded and the kennel is empty.
+The visit stays on file.
+
+Admins can do both anywhere, staff at their own facilities, purchasers cannot. Both go through `check_in()` and `check_out()` (008).
+
+### How to use
+
+The **How to use** button walks through the real screens. The steps are the `TOUR` list at the top of `tour.js`.
+
 ### Delete a whole layout
 
 **Delete layout** (admin) asks for your password. It is refused while a dog is in one of the kennels, and it cannot be undone. Removing
@@ -144,7 +159,8 @@ can later be linked to a kennel without losing the link when it moves.
 
 ## 7. Not built yet
 
-- No screen to add a dog, check one in or out, or upload a photo yet. For now rows are added in Supabase.
+- No photo upload yet: a new dog's card says "No photo".
+- One dog per kennel. No booking ahead, and no screen to edit a visit after check-in.
 - No task list: an admin sees a waiting layout as a banner on that facility.
 - A facility cannot be edited or turned off from the app.
 - Database rules and the editor were checked on Dec 27 2026 with a temporary local database and a scripted browser. Those scripts are
@@ -240,3 +256,15 @@ Made with test data (Dec 27 2026), not the live site.
 ### Deleting a layout
 
 ![Delete layout asks for a password](images/delete-layout.png)
+
+### Checking a dog in
+
+![Check-in form](images/check-in.png)
+
+### Marking a dog picked up
+
+![Pickup confirmation](images/pickup.png)
+
+### How to use
+
+![Walkthrough](images/how-to-use.png)
