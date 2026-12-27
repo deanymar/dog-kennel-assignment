@@ -1,0 +1,23 @@
+<!doctype html>
+<!--
+  FILE: admin.html = ADMIN (admin only): the exit checklist.
+  WHAT: a shell only. admin.js draws the screen and facilities.css styles it.
+  WHY: Dean wants to add and delete checklist steps himself. SOURCE: Dean's request, Dec 27 2026 (decision K19).
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Admin · Dog Kennel Assignment</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="facilities.css">
+</head>
+<body class="ds">
+<main id="app"></main>
+<div id="msg" role="status"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>

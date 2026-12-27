@@ -18,7 +18,7 @@ Owner: Dean (pricing/data analyst, strong SQL, not a full-time web dev). Explain
 - Migrations are plain SQL in `supabase/migrations/NNN_name.sql`. Ask Dean before any database change.
 - Database first (Dean, Dec 27 2026): get his yes, apply the migration to the live project, then push the pull request that needs it, with the migration file in it. Never leave a PR open whose page needs a change that is not applied.
 - Any new table needs RLS on, plus policies for admin, purchaser and site_staff. Hiding a button is not security.
-- Applied to the live project: 001 to 009. How it all fits: `docs/KENNELS.md`.
+- Applied to the live project: 001 to 010. How it all fits: `docs/KENNELS.md`.
 - Structure only in git: no secrets, no real rows, no staff names or usernames.
 
 ## Hard rules

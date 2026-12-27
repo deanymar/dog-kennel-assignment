@@ -60,6 +60,9 @@ Kennel assignment app for The Dog Stop. Plain HTML, CSS and JavaScript on GitHub
 | K16 | Dec 27 2026 | Admins, and staff at their own facilities, can check in and mark picked up. Pickup asks first and takes the time from the database. |
 | K17 | Dec 27 2026 | A How to use button walks through the real screens step by step. Nothing can be changed while it runs. |
 | K18 | Dec 27 2026 | A dog photo can be chosen, dragged in or pasted at check-in. Photos are private and shrunk before upload. Clicking outside the check-in card closes it and keeps what was typed; Cancel clears it. |
+| K19 | Dec 27 2026 | One exit checklist, edited by an admin on the Admin page, is used for every dog leaving today or overdue. |
+| K20 | Dec 27 2026 | Ticking the last step checks the dog out, with no other button. A dog cannot be picked up with a step unticked. "Leaving today" handles an early pickup. |
+| K21 | Dec 27 2026 | A Today page shows dogs here, leaving, overdue, arrived and gone home. |
 
 ## Working notes
 - Every database change is a numbered migration in `supabase/migrations/`, added to git on the day it is applied.

@@ -235,8 +235,8 @@ async function start(page,fn){
   role=p?p.role:"none";
   const full=p?((p.first_name||"")+" "+(p.last_name||"")).trim():"";
   S.me={id:session.user.id,name:full||(p&&p.display_name?p.display_name.trim():""),username:(p&&p.username)||"",p:p||{}};
-  if(page==="people"&&role!=="admin")return location.replace("index.html");
-  $("#nav").innerHTML=(role==="admin"?[["index","Facilities"],["people","People"],["account","Account"]]:[["index","Facilities"],["account","Account"]]).map(x=>`<a href="${x[0]}.html" class="${page===x[0]||(page==="site"&&x[0]==="sites")||(page==="scan"&&x[0]==="log")?"on":""}">${x[1]}</a>`).join("");
+  if((page==="people"||page==="admin")&&role!=="admin")return location.replace("index.html");
+  $("#nav").innerHTML=(role==="admin"?[["index","Facilities"],["stats","Today"],["admin","Admin"],["people","People"],["account","Account"]]:[["index","Facilities"],["stats","Today"],["account","Account"]]).map(x=>`<a href="${x[0]}.html" class="${page===x[0]||(page==="site"&&x[0]==="sites")||(page==="scan"&&x[0]==="log")?"on":""}">${x[1]}</a>`).join("");
   $("#pmenu").innerHTML=`<div class="pn">${H(S.me.name||S.me.id)}</div><a href="account.html">Account</a><a href="#" id="out">Sign out</a>`;
   $("#pwrap").style.display="block";
   $("#out").onclick=async e=>{e.preventDefault();await sb.auth.signOut();location.href="index.html"};
