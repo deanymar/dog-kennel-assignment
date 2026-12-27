@@ -32,7 +32,7 @@ Kennel assignment app for The Dog Stop. Plain HTML, CSS and JavaScript on GitHub
 - [x] Order-tracker links removed from the top bar (only People and Account remain). Page content still to test against the new project.
 - [x] First admin account created in Supabase (Dec 25 2026) and set to admin on the profiles table.
 - [x] Facility address column (migration 005, applied Dec 27 2026).
-- [ ] Facility layouts: live layout, requests waiting for approval, private drafts (migration 006, written and tested, not applied yet).
+- [x] Facility layouts: live layout, requests waiting for approval, private drafts (migration 006, applied Dec 27 2026).
 - [ ] Task list for admins, showing layouts waiting for approval (today they show as a banner on the facility).
 - [ ] Dogs in kennels: link stays to the kennels on the layout.
 - [ ] Role tests for admin, purchaser and site_staff.

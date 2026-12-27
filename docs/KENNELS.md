@@ -4,8 +4,7 @@ WHAT: everything about kennels in this app: the types, building a facility layou
 WHY: so Dean, staff with a question, or the next person changing the code has one place to look. Written Dec 27 2026. Keep it current
 in the same change as the code. Decisions (K1, K2 ...) are listed in the [README](../README.md).
 
-> **Current state:** migration 006 (layouts) is written and tested but **not applied to the live database**. Until it is, opening a
-> facility shows an error and the home page says "Kennel count not available".
+> **Current state:** migration 006 (layouts) was applied to the live database on Dec 27 2026.
 
 ![Layout editor](images/layout-editor.png)
 
@@ -116,12 +115,11 @@ can later be linked to a kennel without losing the link when it moves.
 
 ## 7. Not built yet
 
-- Migration 006 is not applied (see the top).
 - Dogs cannot be put in kennels, and there is no dog screen.
 - No task list: an admin sees a waiting layout as a banner on that facility.
 - A facility cannot be edited or turned off from the app.
 - Database rules and the editor were checked on Dec 27 2026 with a temporary local database and a scripted browser. Those scripts are
-  not in the repo. Role tests on the live project have not been run.
+  not in the repo. On the live project only an admin save has been tried (and rolled back); other roles have not been tested there.
 
 ## Appendix: the rest of the app
 

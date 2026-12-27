@@ -3,6 +3,7 @@
 --      live layout never changes until an admin approves it. The database enforces this, not the page.
 -- DECISION: K9 (Dec 27 2026).
 -- SOURCE: Dean's request and answers, Dec 27 2026.
+-- Applied to Supabase project Dog Kennel Assignment (mdrmtmlysnpugejpkyzc) as migration 006_facility_layouts. [Dec 27 2026]
 -- Additive only: nothing existing changes. No data is deleted.
 -- Rollback:
 --   drop view public.facility_kennel_counts;
