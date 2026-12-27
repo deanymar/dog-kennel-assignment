@@ -35,7 +35,7 @@ const TOURS={
     {at:["#dogcard .dl","#floor .l-it.full","#floor"],show:"dog",start:1,title:"See who is in",text:()=>"Hover a full kennel to see this card. Click or tap the kennel to keep it open, and click anywhere else to close it. Hover or tap the feeding code to see what it means."},
     {at:["#dogcard .dl-tabs","#floor .l-it.full","#floor"],show:"dog",title:"One tab per dog",text:()=>"Each dog in the kennel has its own tab. A green dot means that dog leaves today or is overdue."},
     {at:["#dogcard .dl-add","#floor .l-it.full","#floor"],show:"dog",only:staff,title:"Add a sibling to a full kennel",text:()=>"+ Add sibling puts another dog in the same kennel, up to 4. It starts with the same dates, and you are asked before they differ."},
-    {at:[".mod.ci .dl-top","#floor"],show:"form",start:1,only:staff,title:"Check a dog in",text:()=>"Click an empty kennel to open this card. Clicking outside closes it but keeps what you typed until the page is refreshed. Cancel clears it."},
+    {at:[".mod.ci .dl-top","#floor"],show:"form",start:1,only:staff,title:"Check a dog in",text:()=>"Click an empty kennel to open this card. Utility kennels are not for dogs, so they are blocked. Clicking outside closes it but keeps what you typed until the page is refreshed. Cancel clears it."},
     {at:[".mod.ci .ci-name","#floor"],show:"form",start:1,only:staff,title:"New or returning dog",text:()=>"Type the pet's name. If the dog has been here before, pick it from the list and its details, photo and siblings fill in. Otherwise fill in the rest yourself."},
     {at:[".mod.ci #ci-pic","#floor"],show:"form",only:staff,title:"Add a photo",text:()=>"Click the box to choose a picture, drag one onto the card, or copy a picture and paste it."},
     {at:[".mod.ci #ci-add","#floor"],show:"form",only:staff,title:"Check siblings in together",text:()=>"+ Add sibling opens a tab for another dog. They are remembered: next time, picking one brings the others. Not this time leaves a sibling out today. Remove permanently ends the link and keeps the dog on file."},
@@ -154,7 +154,7 @@ async function tourCard(show){
   if(show==="form"&&T.form)return;
   tourClear();if(!show)return;
   const ken=LIVE.items.filter(LK.isKennel).sort((a,b)=>(b.kind==="regular")-(a.kind==="regular")),dogs=id=>inKennel(id),go=T.go;
-  const want=show==="form"?ken.find(k=>!dogs(k.id).length&&!KEPT[k.id])
+  const want=show==="form"?ken.find(k=>LK.takesDogs(k)&&!dogs(k.id).length&&!KEPT[k.id])
     :show==="check"?ken.find(k=>dogs(k.id).some(leaving))
     :show==="early"?ken.find(k=>dogs(k.id).length&&!dogs(k.id).some(leaving))
     :ken.filter(k=>dogs(k.id).length).sort((a,b)=>(dogs(b.id).length>1)-(dogs(a.id).length>1))[0];

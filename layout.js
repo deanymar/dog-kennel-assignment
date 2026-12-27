@@ -11,11 +11,12 @@ const LK={
     regular:{name:"Regular kennel",short:"Regular",w:4,h:6,kennel:true},
     luxury:{name:"Luxury kennel",short:"Luxury",w:6,h:8,kennel:true},
     barber:{name:"Barber kennel",short:"Barber",w:4,h:4,kennel:true},
-    utility:{name:"Utility kennel",short:"Utility",w:4,h:4,kennel:true},
+    utility:{name:"Utility kennel",short:"Utility",w:4,h:4,kennel:true,noDogs:true},
     yard:{name:"Yard",short:"Yard",w:20,h:14,kennel:false},
     hallway:{name:"Hallway",short:"Hallway",w:24,h:4,kennel:false}
   },
   isKennel:i=>LK.KINDS[i.kind].kennel,
+  takesDogs:i=>LK.isKennel(i)&&!LK.KINDS[i.kind].noDogs,   /* utility kennels are never for dogs; migration 012 enforces it */
   r2:n=>Math.round(n*100)/100,
   key:l=>String(l||"").trim().toLowerCase(),
   /* The next free number after "from": 4 -> 5, A9 -> A10, 007 -> 008, "Suite" -> "Suite 2". Skips numbers already in use. */

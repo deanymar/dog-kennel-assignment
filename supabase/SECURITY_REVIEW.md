@@ -25,6 +25,7 @@ Structure only. No secrets, no real rows, no staff names or usernames in this fi
 7. **Dog photos (009).** Private bucket, images only, 2 MB. Admin, purchaser and site_staff can see them; admin adds anywhere, site_staff only for their own facility; only an admin deletes. `check_in` accepts only a photo already uploaded to that facility's folder.
 8. **Exit checklist (010).** `exit_checklist`: admin changes, purchaser and site_staff read. `stay_checks`: read only; written by `set_check`, which checks admin or assigned staff and that the dog is leaving. `check_out` now refuses while a step is unticked. No `anon` access.
 9. **Siblings (011).** New column `dogs.family_id`; existing row-level security covers it. `check_in_together`, `find_siblings` and `remove_sibling` check admin or assigned staff; the per-dog helper is not callable by users.
+10. **Utility kennels (012).** A trigger on `stays` refuses a dog in a utility kennel, whoever writes it. No new grants; the function is not callable.
 
 ## Still to decide / do
 - Users are not created yet. Passwords and sign-in are not tested in this project.
