@@ -3,8 +3,8 @@
  * WHAT: a drag-and-drop floor editor seen from above. Kennels are red with a yellow door; yards and hallways are plain areas.
  * WHY: Dean wants to lay out each facility freely. Anyone who can open a facility may draw. An admin's save goes live; anyone else's is
  *      sent to an admin. The database enforces that (migration 006), not this page.
- * READS: sites, facility_layouts, layout_items, layout_requests, layout_drafts, facility_kennel_counts, profiles (admins, for names).
- * WRITES: the functions save_layout and review_layout; your own row in layout_drafts; withdrawing your own request; sites (Add box).
+ * READS: sites, facility_layouts, layout_items, layout_requests, layout_drafts, facility_kennel_counts, kennel_dogs (who is in each kennel), profiles (admins, for names).
+ * WRITES: the functions save_layout, review_layout and delete_layout; your own row in layout_drafts; withdrawing your own request; sites (Add box).
  * LOADED BY: index.html and facility.html, after app.js and layout.js (the maths).
  * SOURCE: Dean's requests, Dec 27 2026. Decisions K9 to K11. Patterns: restaurant floor-plan editors, and the fill handle from Excel.
  */
@@ -33,11 +33,12 @@ const title=i=>LK.isKennel(i)?`${LK.KINDS[i.kind].name} ${i.label||"(no number)"
 const CACHE={};
 /* Read one facility's live layout, waiting requests and your own draft, and cache it. Throws if any read fails. */
 async function fetchLayout(id){
-  const[f,it,rq,dr]=await Promise.all([
+  const[f,it,rq,dr,dg]=await Promise.all([
     sb.from("facility_layouts").select("floor_w,floor_h,version").eq("site_id",id).maybeSingle(),
     sb.from("layout_items").select("*").eq("site_id",id),
     sb.from("layout_requests").select("*").eq("site_id",id).order("submitted_at",{ascending:false}).limit(30),
-    sb.from("layout_drafts").select("*").eq("site_id",id).eq("user_id",S.me.id).maybeSingle()]);
+    sb.from("layout_drafts").select("*").eq("site_id",id).eq("user_id",S.me.id).maybeSingle(),
+    sb.from("kennel_dogs").select("*").eq("site_id",id)]);
   const e=f.error||it.error||rq.error||dr.error;if(e)throw e;
   const all=(rq.data||[]).map(r=>({...r,items:r.items.map(LK.fromDb),floor_w:+r.floor_w,floor_h:+r.floor_h})),req=all.filter(r=>r.status==="pending");
   const mine=all.find(r=>r.submitted_by===S.me.id&&r.status!=="withdrawn"),d=dr.data;
@@ -46,7 +47,8 @@ async function fetchLayout(id){
     const p=await sb.from("profiles").select("user_id,first_name,last_name,display_name").in("user_id",who);
     (p.data||[]).forEach(x=>NAMES[x.user_id]=((x.first_name||"")+" "+(x.last_name||"")).trim()||x.display_name);
   }
-  return CACHE[id]={v:f.data?f.data.version:0,w:f.data?+f.data.floor_w:80,h:f.data?+f.data.floor_h:50,items:(it.data||[]).map(LK.fromDb),req,
+  return CACHE[id]={dogs:dg.error?null:dg.data||[],   /* null = could not be read, so a kennel never says Empty by mistake */
+    v:f.data?f.data.version:0,w:f.data?+f.data.floor_w:80,h:f.data?+f.data.floor_h:50,items:(it.data||[]).map(LK.fromDb),req,
     back:mine&&mine.status==="rejected"?mine:null,draft:d?{items:d.items.map(LK.fromDb),w:+d.floor_w,h:+d.floor_h,base:d.base_version,at:d.updated_at}:null};
 }
 /* Reload the open facility. Returns false if it failed or the person has moved on to another one. */
@@ -84,6 +86,7 @@ let KC=null,ADDING=false;   /* KC = kennels per facility, from the view facility
 const codeNow=()=>/facility(\.html)?$/.test(location.pathname)?new URLSearchParams(location.search).get("s")||"":null;
 /* Show the screen that matches the address bar. */
 function route(){
+  cardHide();
   if(mode==="edit"&&(dT||dBad))draftPush();   /* leaving mid-edit keeps the draft */
   mode="view";SITE=null;LIVE=null;document.body.classList.remove("editing");const code=codeNow();
   document.body.classList.toggle("wide",code!==null);scrollTo(0,0);
@@ -105,7 +108,7 @@ async function openFacility(code){
   const was=JSON.stringify(had||null);if(await loadLayout()){if(mode==="view"&&JSON.stringify(LIVE)!==was)draw();else if(mode!=="view"&&had){LIVE.draft=had.draft}}
 }
 /* Kennel count per facility, for the home page boxes. */
-async function loadCounts(){const r=await sb.from("facility_kennel_counts").select("site_id,kennels");KC=r.error?null:Object.fromEntries((r.data||[]).map(x=>[x.site_id,x.kennels]))}
+async function loadCounts(){const r=await sb.from("facility_kennel_counts").select("site_id,kennels,full_kennels");KC=r.error?null:Object.fromEntries((r.data||[]).map(x=>[x.site_id,x]))}
 /* Unique web code for a new facility, used in its address. */
 function slugFor(name){
   const base=String(name||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,30)||"facility";
@@ -118,7 +121,7 @@ function drawList(){
   $("#app").innerHTML=`<div class="l-head"><div><h1>Facilities</h1><p class="m">Pick a facility to open its layout.</p></div></div>
     ${ADDING?`<div class="fform" data-enter="#fsave"><h2>New facility</h2><label>Name<input id="fname" type="text" maxlength="80" autocomplete="off"></label><label>Address<input id="faddr" type="text" maxlength="200" autocomplete="off"></label><div class="l-acts"><button class="pri" id="fsave">Save facility</button><button id="fcancel">Cancel</button></div></div>`:""}
     <div class="fgrid">${rows.map(s=>`<a class="fbox" href="facility.html?s=${encodeURIComponent(s.site_code||"")}" data-site="${s.site_id}"><div><p class="fn">${H(s.name||"(no name)")}</p><p class="fa">${H(s.address||"Address not entered yet")}</p></div>
-      <div class="fc">${KC?KN(KC[s.site_id]||0)+" &middot; 0 full":"Kennel count not available"}</div></a>`).join("")}
+      <div class="fc">${KC?KN((KC[s.site_id]||{}).kennels||0)+` &middot; ${(KC[s.site_id]||{}).full_kennels||0} full`:"Kennel count not available"}</div></a>`).join("")}
       ${role==="admin"?'<button class="fadd" id="fopen" type="button"><span class="plus">+</span>Add facility</button>':""}</div>`;
   if(!rows.length&&role!=="admin")$(".fgrid").innerHTML='<p>No facilities yet. An admin needs to give you access to one.</p>';
   if($("#fopen"))$("#fopen").onclick=()=>{ADDING=true;drawList();$("#fname").focus()};
@@ -148,7 +151,7 @@ function legend(items){
 }
 const stage=x=>`<div class="l-wrap"><div class="l-stage" id="stage"><div class="l-pad"><div class="l-floor" id="floor"></div></div></div>${x||""}</div>`;
 /* Redraw the current facility screen for the current mode. */
-function draw(){document.body.classList.toggle("editing",mode==="edit");mode==="edit"?drawEdit():mode==="review"?drawReview():drawView()}
+function draw(){cardHide();document.body.classList.toggle("editing",mode==="edit");mode==="edit"?drawEdit():mode==="review"?drawReview():drawView()}
 
 /* Read-only layout, with notices for drafts and waiting requests. */
 function drawView(){
@@ -158,9 +161,10 @@ function drawView(){
   if(admin)LIVE.req.forEach(r=>{const x=LK.diff(LIVE.items,r.items);notes.push(`<div class="l-note info"><p><b>${H(NAMES[r.submitted_by]||"Someone")}</b> sent a layout for approval: ${x.added.length} added, ${x.changed.length} changed, ${x.removed.length} removed.</p><button data-rev="${r.request_id}">Review</button></div>`)});
   else if(mine)notes.push(`<div class="l-note info"><p>Your layout is waiting for an admin to approve it.</p><div class="l-acts"><button data-rev="${mine.request_id}">Look at it</button><button id="wdr">Withdraw</button></div></div>`);
   else if(LIVE.back&&!d)notes.push(`<div class="l-note"><p>Your layout was sent back.${LIVE.back.review_note?` Note: ${H(LIVE.back.review_note)}`:""}</p><button id="again">Fix it and send again</button></div>`);
-  $("#app").innerHTML=head(LIVE.v?`<button class="${d?"":"pri"}" id="edit">Edit layout</button>`:"")+notes.join("")+
+  $("#app").innerHTML=head(LIVE.v?`${admin?'<button id="ldel">Delete layout</button>':""}<button class="${d?"":"pri"}" id="edit">Edit layout</button>`:"")+notes.join("")+
     (LIVE.v?`<div class="l-work solo">${stage()}</div>`+legend(LIVE.items):d?"":`<div class="card"><h2>No layout yet</h2><p>Draw the facility from above: place kennels, yards and hallways where they really are.</p><button class="pri" id="edit">+ Start the layout</button></div>`);
-  if(LIVE.v)paintStatic(LIVE.items,LIVE.w,LIVE.h);
+  if(LIVE.v){paintStatic(LIVE.items,LIVE.w,LIVE.h);wireCards()}
+  if($("#ldel"))$("#ldel").onclick=deleteLayout;
   if($("#edit"))$("#edit").onclick=async()=>{
     if(d&&!await ask("Start again from the saved layout?","Your draft will be discarded.",{ok:"Start again"}))return;
     if(d)draftClear();const m=!admin&&mine;startEdit(m?{items:m.items,w:m.floor_w,h:m.floor_h,base:m.base_version}:null)};
@@ -172,6 +176,82 @@ function drawView(){
     if(await D(sb.from("layout_requests").update({status:"withdrawn"}).eq("request_id",mine.request_id),{},"Nothing changed. An admin may have just reviewed it.")){msg("Withdrawn.")}
     if(await loadLayout())draw()};
 }
+
+/* Delete the whole layout. Asks for the password; signing in again proves it, and the database refuses if that did not just happen. */
+async function deleteLayout(){
+  const id=SITE.site_id,name=SITE.name||"this facility";
+  if((LIVE.dogs||[]).length)return msg(`${plural(LIVE.dogs.length,"dog")} ${LIVE.dogs.length===1?"is":"are"} still in these kennels. Check them out before deleting the layout.`,1);
+  const pw=await askText(`Delete the whole layout of ${name}?`,`This removes all ${plural(count(LIVE.items),"kennel")}, yards and hallways for everyone. It cannot be undone. Type your password to confirm.`,{ok:"Delete layout",password:true,auto:"current-password",ph:"Your password"});
+  if(pw===null)return;if(!pw)return msg("Nothing was deleted. Type your password to confirm.",1);
+  const s=await sb.auth.getSession(),u=s.data.session&&s.data.session.user;if(!u)return msg("Sign in again first.",1);
+  const a=await sb.auth.signInWithPassword({email:u.email,password:pw});
+  if(a.error)return msg(/invalid login/i.test(a.error.message)?"Wrong password. Nothing was deleted.":a.error.message,1);
+  const r=await sb.rpc("delete_layout",{p_site_id:id});if(r.error)return msg(nice(r.error),1);
+  msg("Layout deleted.");loadCounts();if(SITE&&SITE.site_id===id&&await loadLayout())draw();
+}
+
+/* ---------- Dog card ----------
+ * Hover, tap or tab to a kennel (saved layout only, not while editing) to see who is in it, laid out like a driver's license. */
+const inKennel=id=>(LIVE.dogs||[]).filter(d=>d.kennel_id===id);
+const day=d=>d?new Date(d+"T12:00").toLocaleDateString([],{month:"short",day:"numeric",year:"numeric"}):"Not set";
+const when=t=>t?new Date(t).toLocaleString([],{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):"Not yet";
+/* "5 yrs" or, under two years, "14 mos". */
+function age(d){const b=new Date(d+"T12:00"),n=new Date(),m=(n.getFullYear()-b.getFullYear())*12+n.getMonth()-b.getMonth()-(n.getDate()<b.getDate()?1:0);return m<24?plural(Math.max(0,m),"mo"):Math.floor(m/12)+" yrs"}
+/* Whole days past the planned check-out, 0 if not late. */
+const late=d=>d?Math.max(0,Math.round((new Date().setHours(12,0,0,0)-new Date(d+"T12:00"))/864e5)):0;
+/* One dog as a license. Only pictures from the site's own images folder are shown until photo upload exists. */
+function dogCard(d,i){
+  const name=[d.first_name,d.last_name].filter(Boolean).join(" "),pic=/^images\/[\w\/-]+\.(jpg|png|webp)$/.test(d.photo_path||"")?d.photo_path:"",o=late(d.check_out_date);
+  const f=(l,v,c)=>`<div${c?` class="${c}"`:""}><dt>${l}</dt><dd>${v}</dd></div>`;
+  return `<article class="dl"><div class="dl-top"><span>The Dog Stop</span><b>${H(title(i))}</b></div><div class="dl-in">
+    <div class="dl-ph">${pic?`<img src="${H(pic)}" alt="${H(name)}">`:`<span>No photo</span>`}<small>No. ${String(d.dog_id).padStart(5,"0")}</small></div>
+    <div class="dl-tx"><h3>${H(name)}</h3><dl>
+      ${f("Born",d.date_of_birth?`${H(day(d.date_of_birth))} (${age(d.date_of_birth)})`:"Not entered","all")}
+      ${f("Feeding",d.feeding_code?`<button type="button" class="dl-code" aria-label="${H(d.feeding_code+": "+d.feeding_description)}">${H(d.feeding_code)}<span class="dl-tip" aria-hidden="true">${H(d.feeding_description)}</span></button>`:"Not entered")}
+      ${f("Medicine",d.needs_medicine?'<b class="dl-med">Yes</b>':"No")}
+      ${f("Check-in",H(day(d.check_in_date)))}${f("Check-out",H(day(d.check_out_date))+(o?`<b class="dl-late">${plural(o,"day")} late</b>`:""))}
+      ${f("Arrived",H(when(d.actual_check_in)))}${f("Picked up",H(when(d.actual_check_out)))}
+      ${f("Brought",H((d.brought_items||[]).join(", ")||"Nothing"),"all")}</dl></div></div></article>`;
+}
+let cardT=0,cardFor=null;
+/* Hide the card. */
+function cardHide(){clearTimeout(cardT);cardFor=null;const c=$("#dogcard");if(c)c.remove()}
+/* Show the card for one kennel, next to it, never off the screen. */
+function cardShow(id){
+  clearTimeout(cardT);const i=LIVE&&LIVE.items.find(x=>x.id===id),el=itemEl(id);if(!i||!el||mode!=="view"||cardFor===id)return;cardHide();cardFor=id;
+  const dogs=inKennel(id),c=document.createElement("div");c.id="dogcard";c.setAttribute("role","status");
+  c.innerHTML=!LIVE.dogs?`<div class="dl-none"><b>${H(title(i))}</b>Dogs could not be loaded. Refresh the page.</div>`:dogs.length?dogs.map(d=>dogCard(d,i)).join(""):`<div class="dl-none"><b>${H(title(i))}</b>Empty</div>`;
+  document.body.appendChild(c);
+  /* Below, above, right or left: whichever covers the fewest other kennels, so you can keep moving along a row. Kept on the screen. */
+  const k=el.getBoundingClientRect(),w=c.offsetWidth,h=c.offsetHeight,g=8,W=document.documentElement.clientWidth,fit=(v,max)=>Math.max(g,Math.min(v,max-g));
+  const boxes=LIVE.items.filter(LK.isKennel).map(o=>({own:o.id===id,r:itemEl(o.id).getBoundingClientRect()}));
+  const cost=q=>boxes.reduce((n,{own,r})=>n+(q.x<r.right-1&&r.left+1<q.x+w&&q.y<r.bottom-1&&r.top+1<q.y+h?own?1e3:1:0),0);
+  const best=[[k.left,k.bottom+g],[k.left,k.top-h-g],[k.right+g,k.top],[k.left-w-g,k.top]].map(([x,y])=>({x:fit(x,W-w),y:fit(y,innerHeight-h)}))
+    .reduce((m,q)=>{const n=cost(q);return n<m.n?{...q,n}:m},{n:Infinity,x:g,y:g});
+  c.style.left=best.x+"px";c.style.top=best.y+"px";
+  if(c.scrollHeight>innerHeight-2*g)c.style.overflow="auto";   /* only when several dogs are too tall for the screen */
+  c.onpointerenter=()=>clearTimeout(cardT);c.onpointerleave=e=>{if(e.pointerType==="mouse")cardSoon(null)};
+}
+/* Show (or, with null, hide) after a short pause, so crossing a row does not flicker and the mouse can reach the card. */
+function cardSoon(id){clearTimeout(cardT);cardT=setTimeout(()=>id?cardShow(id):cardHide(),id?(cardFor?150:80):250)}
+/* Mark who is in, and attach hover, tap and keyboard to the kennels on the floor. */
+function wireCards(){
+  const f=$("#floor"),ken=e=>{const t=e.target.closest(".l-it");return t&&LK.isKennel(LIVE.items.find(i=>i.id===t.dataset.id))?t.dataset.id:null};
+  LIVE.items.filter(LK.isKennel).forEach(i=>{
+    const e=itemEl(i.id),d=inKennel(i.id),names=d.map(x=>x.first_name).join(", ");e.tabIndex=0;e.setAttribute("role","button");e.removeAttribute("title");
+    e.setAttribute("aria-label",`${title(i)}, ${!LIVE.dogs?"dogs not loaded":names||"empty"}`);
+    if(!d.length)return;e.classList.add("full");const s=e.querySelector("small");s?s.textContent=names:e.insertAdjacentHTML("beforeend",'<i class="l-in"></i>')});
+  f.onpointerover=e=>{if(e.pointerType==="mouse")cardSoon(ken(e))};
+  f.onpointerleave=e=>{if(e.pointerType==="mouse")cardSoon(null)};
+  f.onclick=e=>{const id=ken(e);id?cardShow(id):cardHide()};
+  f.addEventListener("focusin",e=>{if(e.target.matches(":focus-visible"))cardShow(ken(e))});
+  $("#stage").addEventListener("scroll",cardHide);
+}
+addEventListener("scroll",cardHide,{passive:true});
+document.addEventListener("pointerdown",e=>{if(cardFor&&!e.target.closest("#dogcard,.l-it"))cardHide()});
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"&&cardFor)return cardHide();
+  const t=e.target.closest&&e.target.closest(".l-it");if(mode==="view"&&t&&(e.key==="Enter"||e.key===" ")){e.preventDefault();cardShow(t.dataset.id)}});
 
 /* ---------- Review a proposed layout ---------- */
 function drawReview(){
@@ -547,7 +627,8 @@ document.addEventListener("keydown",e=>{
   if(d)go(()=>{const n=e.shiftKey?5:ED.snap?1:.25,b=LK.box(sel()),dx=Math.min(ED.w-b.x-b.w,Math.max(-b.x,d[0]*n)),dy=Math.min(ED.h-b.y-b.h,Math.max(-b.y,d[1]*n));change(()=>sel().forEach(i=>{i.x=LK.r2(i.x+dx);i.y=LK.r2(i.y+dy)}))});
 });
 document.addEventListener("pointerdown",e=>{if(mode==="edit"&&ED.menu&&!e.target.closest("#menu,#addb"))menu(false)});
-let rsT;addEventListener("resize",()=>{clearTimeout(rsT);rsT=setTimeout(()=>{if(!SITE||!LIVE||dragging)return;mode==="edit"?overlay():draw()},200)});
+/* A phone's address bar sliding away changes only the height; redrawing then would close an open dog card. */
+let rsT,rsW=innerWidth;addEventListener("resize",()=>{clearTimeout(rsT);rsT=setTimeout(()=>{if(!SITE||!LIVE||dragging)return;if(mode==="edit")return overlay();if(innerWidth!==rsW)draw();rsW=innerWidth},200)});
 
 /* ---------- Save ---------- */
 const saveError=e=>/kennel_number_once/.test(e.message)?"Two kennels have the same number.":nice(e);

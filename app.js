@@ -176,11 +176,12 @@ function ask(title,body,o){o=o||{};return new Promise(res=>{
  * on an empty box) or null on Cancel, Escape or a click outside. Enter in the box = OK. o.ok = button text, o.ph = placeholder, o.auto =
  * autocomplete value (default "new-password": the field is used for a password someone ELSE will sign in with, so the browser must not
  * offer to save it as the admin's own). The text is returned exactly as typed (no trimming): callers decide what to refuse.
+ * o.password = true hides what is typed (used to confirm deleting a layout). [Dec 27 2026]
  * ask() is separate on purpose: it is used by every page and stays untouched.
  */
 function askText(title,body,o){o=o||{};return new Promise(res=>{
   const d=document.createElement("div");d.className="ov";
-  d.innerHTML=`<div class="mod" role="dialog" aria-modal="true"><h3>${H(title)}</h3>${body?`<p>${H(body)}</p>`:""}<p><input id="mt" type="text" autocomplete="${H(o.auto||"new-password")}" autocapitalize="none" spellcheck="false" placeholder="${H(o.ph||"")}" value="${H(o.value||"")}" style="width:100%;box-sizing:border-box"></p><div class="mb"><button id="mn">Cancel</button><button id="my" class="pri">${H(o.ok||"OK")}</button></div></div>`;
+  d.innerHTML=`<div class="mod" role="dialog" aria-modal="true"><h3>${H(title)}</h3>${body?`<p>${H(body)}</p>`:""}<p><input id="mt" type="${o.password?"password":"text"}" autocomplete="${H(o.auto||"new-password")}" autocapitalize="none" spellcheck="false" placeholder="${H(o.ph||"")}" value="${H(o.value||"")}" style="width:100%;box-sizing:border-box"></p><div class="mb"><button id="mn">Cancel</button><button id="my" class="pri">${H(o.ok||"OK")}</button></div></div>`;
   document.body.appendChild(d);
   const t=d.querySelector("#mt");
   const kd=e=>{if(e.key==="Escape"){e.stopPropagation();done(null)}};
