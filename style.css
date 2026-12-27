@@ -62,6 +62,7 @@ th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
 header.compact{flex-wrap:nowrap;gap:8px}header.compact .brand{flex:1;font-size:16px;white-space:nowrap}
 header.compact .hb{display:flex}
 header.compact nav{display:none;position:absolute;left:0;right:0;top:100%;flex-direction:column;gap:0;padding:6px 8px;background:var(--card);border-bottom:1px solid var(--line);box-shadow:0 8px 20px rgba(0,0,0,.18)}
+header.compact nav{right:auto;left:8px;width:min(280px,calc(100% - 16px));border:1px solid var(--line);border-radius:0 0 10px 10px}   /* a small menu under the button, not a full-width sheet [Dec 27 2026] */
 header.compact nav.open{display:flex}header.compact nav a{padding:13px 12px;font-size:16px;border-radius:6px}
 .pwrap{position:relative}.pfb{border-radius:50%;width:36px;height:36px;padding:0;display:flex;align-items:center;justify-content:center}
 .pmenu{display:none;position:absolute;right:0;top:44px;min-width:200px;max-width:260px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px;box-shadow:0 6px 20px rgba(0,0,0,.15);z-index:30}
@@ -102,3 +103,6 @@ textarea{width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);b
 .tabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
 .tabs a{min-height:44px;display:inline-flex;align-items:center;padding:6px 14px;border:1px solid var(--line);border-radius:6px;color:var(--ink);text-decoration:none}
 .tabs a.on{background:var(--card);border-color:var(--a);color:var(--a);font-weight:600}
+
+/* The red pages give every button a pink hover, which hid the white menu lines. [Dec 27 2026] */
+body.ds header .hb:hover:not(:disabled){background:rgba(255,255,255,.16)}

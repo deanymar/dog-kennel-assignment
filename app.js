@@ -96,25 +96,13 @@ function ini(n){const p=String(n||"?").trim().split(/\s+/);return((p[0]||"?")[0]
 const closeNav=()=>{$("#nav").classList.remove("open");$("#hb").setAttribute("aria-expanded","false")};
 $("#hb").onclick=e=>{e.stopPropagation();$("#pmenu").classList.remove("open");const o=$("#nav").classList.toggle("open");$("#hb").setAttribute("aria-expanded",o?"true":"false")};
 /*
- * fitNav(): show the hamburger ONLY when the menu links genuinely do not fit on one line. [Nov 25 2026]
- * History: the first version switched at a fixed width (800px). On your computer the window was narrower than that in CSS pixels
- * (a Mac's browser zoom and window size count), so the hamburger showed even though all the links fit. A fixed number cannot know
- * your screen, zoom or how many links you have (admins also get People), so this MEASURES instead: it lays the links out normally,
- * and if any link wrapped onto a second line, or the bar grew tall, it adds class "compact" to the header (CSS then collapses the links
- * into the hamburger dropdown). Otherwise the hamburger stays hidden. It re-checks when the window is resized, when fonts finish loading,
- * and after sign-in builds the menu. SOURCE: MDN getBoundingClientRect and the resize event.
+ * fitNav(): the menu is always the hamburger, on computers and phones. [Dec 27 2026, K14: Dean asked for it]
+ * Before this it only folded into the hamburger when the links did not fit on one line.
  */
 function fitNav(){
-  const h=document.querySelector("header"),nav=$("#nav"),hb=$("#hb");
-  h.classList.remove("compact");closeNav();
-  const links=Array.prototype.slice.call(nav.children);
-  if(!links.length){hb.hidden=true;return}
-  const t0=links[0].getBoundingClientRect().top;
-  const wrapped=links.some(l=>l.getBoundingClientRect().top>t0+4)||h.offsetHeight>72;
-  h.classList.toggle("compact",wrapped);hb.hidden=!wrapped;
+  closeNav();const has=$("#nav").children.length>0;
+  document.querySelector("header").classList.toggle("compact",has);$("#hb").hidden=!has;
 }
-let fitT;addEventListener("resize",()=>{clearTimeout(fitT);fitT=setTimeout(fitNav,120)});
-if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if($("#nav").children.length)fitNav()});
 $("#pfb").onclick=e=>{e.stopPropagation();closeNav();$("#pmenu").classList.toggle("open")};
 document.addEventListener("click",()=>{$("#pmenu").classList.remove("open");closeNav()});
 /*
@@ -248,7 +236,7 @@ async function start(page,fn){
   const full=p?((p.first_name||"")+" "+(p.last_name||"")).trim():"";
   S.me={id:session.user.id,name:full||(p&&p.display_name?p.display_name.trim():""),username:(p&&p.username)||"",p:p||{}};
   if(page==="people"&&role!=="admin")return location.replace("index.html");
-  $("#nav").innerHTML=(role==="admin"?[["people","People"],["account","Account"]]:[["account","Account"]]).map(x=>`<a href="${x[0]}.html" class="${page===x[0]||(page==="site"&&x[0]==="sites")||(page==="scan"&&x[0]==="log")?"on":""}">${x[1]}</a>`).join("");
+  $("#nav").innerHTML=(role==="admin"?[["index","Facilities"],["people","People"],["account","Account"]]:[["index","Facilities"],["account","Account"]]).map(x=>`<a href="${x[0]}.html" class="${page===x[0]||(page==="site"&&x[0]==="sites")||(page==="scan"&&x[0]==="log")?"on":""}">${x[1]}</a>`).join("");
   $("#pmenu").innerHTML=`<div class="pn">${H(S.me.name||S.me.id)}</div><a href="account.html">Account</a><a href="#" id="out">Sign out</a>`;
   $("#pwrap").style.display="block";
   $("#out").onclick=async e=>{e.preventDefault();await sb.auth.signOut();location.href="index.html"};
