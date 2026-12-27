@@ -45,7 +45,7 @@ Kennel assignment app for The Dog Stop. Plain HTML, CSS and JavaScript on GitHub
 | K2 | Dec 25 2026 | People and access use the same roles as the order tracker: admin, purchaser, site_staff. |
 | K3 | Dec 25 2026 | Database structure is copied; no rows are. Staff re-created in the new project. |
 | K4 | Dec 25 2026 | Anonymous role gets no table access. Row-level security is the real protection. |
-| K5 | Dec 25 2026 | Top bar shows only People (admins) and Account. Order-tracker nav, the Tasks badge and its count query are removed. Header now reads Dog Kennel Assignment. |
+| K5 | Dec 25 2026 | Top bar shows only People (admins) and Account. Order-tracker nav, the Tasks badge and its count query are removed. Header now reads Dog Kennel Assignment. Changed Dec 27 2026 (K14): the menu is always a hamburger, and it has a Facilities link on every page. |
 | K6 | Dec 25 2026 | Only index, People and Account stay. Order, SKU, supplier, product-group, usage and task code is removed from app.js, since those tables do not exist in this project. |
 | K7 | Dec 25 2026 | Dogs and stays are separate tables. Kennel is blank on stays until the kennels table exists; then populate stays.kennel_id and add the foreign key in the same migration. |
 | K8 | Dec 27 2026 | Facility address is a nullable text column on the existing sites table (migration 005). The table keeps its name for now; the UI calls each row a facility. Renaming the table is a separate decision. |

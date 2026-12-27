@@ -104,7 +104,7 @@ Rules:
 - Same red band, gold rule, white brand and title for every page. Station pages use their own name instead of "Operations Hub".
 - Staff pages: a clear "Return to Operations Hub" (or "Home") link.
 - Set a descriptive `<title>` and a real `<h1>` on each page.
-- The header menu is still controlled by `fitNav()` (D33), not a media query. Menu and profile buttons are 44px tap targets.
+- The menu is always the hamburger, at every width, with Facilities, People (admins) and Account (K14, Dec 27 2026). Menu and profile buttons are 44px tap targets.
 
 **Buttons**
 - **Primary:** `--red` fill, white text, weight 700, min-height **48px**, radius **9px**, padding 12px 19px. Hover `--red-dark`. VIP primary uses `--vip-action`.

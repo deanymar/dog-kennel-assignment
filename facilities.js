@@ -97,7 +97,7 @@ function go(url){history.pushState(null,"",url);route()}
 addEventListener("popstate",route);
 document.addEventListener("click",e=>{
   const a=e.target.closest("a");if(!a||e.button||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||!S.me)return;
-  if(!a.matches(".fbox,.l-back,.brand"))return;e.preventDefault();go(a.getAttribute("href"))});
+  if(!a.matches('.fbox,.l-back,.brand,#nav a[href="index.html"]'))return;e.preventDefault();go(a.getAttribute("href"))});
 /* Show a facility from the cache at once, then check for anything newer. */
 async function openFacility(code){
   const s=(S.sites||[]).find(x=>x.site_code&&x.site_code===code);
