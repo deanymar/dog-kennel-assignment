@@ -68,6 +68,14 @@ line shows what they lined up with. Off: they stay exactly where you let go. Hol
 - The picture is shrunk to 900 pixels and saved in the private bucket `dog-photos` when you press Check in.
 - Click outside the card to close it. What you typed comes back when you click that kennel again. **Cancel** clears it.
 
+### Siblings
+
+- **+ Add sibling** on the check-in card adds a second dog (up to 4). One Check in saves them all.
+- On a kennel that already has a dog, the same button is under its card.
+- Dogs that share a kennel are remembered. Picking one of them later adds the others.
+- **Not this time** leaves a sibling out of one visit. **Remove permanently** breaks the link; the dog stays on file.
+- A new dog in the family: check it in with **+ Add sibling** and it is linked from then on.
+
 ### Leaving today
 
 - A kennel has a **green border** when its dog's check-out date is today or has passed.

@@ -248,6 +248,7 @@ function cardShow(id){
   clearTimeout(cardT);const i=LIVE&&LIVE.items.find(x=>x.id===id),el=itemEl(id);if(!i||!el||mode!=="view"||cardFor===id)return;cardHide();cardFor=id;
   const dogs=inKennel(id),c=document.createElement("div");c.id="dogcard";c.setAttribute("role","status");
   c.innerHTML=!LIVE.dogs?`<div class="dl-none"><b>${H(title(i))}</b>Dogs could not be loaded. Refresh the page.</div>`:dogs.length?dogs.map(d=>dogCard(d,i)).join(""):`<div class="dl-none"><b>${H(title(i))}</b>Empty${canHandle()?"<span>Click to check a dog in</span>":""}</div>`;
+  if(canHandle()&&dogs.length&&dogs.length<MAX_DOGS)c.insertAdjacentHTML("beforeend",'<button type="button" class="dl-add">+ Add sibling</button>');
   document.body.appendChild(c);
   /* Below, above, right or left: whichever covers the fewest other kennels, so you can keep moving along a row. Kept on the screen. */
   const k=el.getBoundingClientRect(),w=c.offsetWidth,h=c.offsetHeight,g=8,W=document.documentElement.clientWidth,fit=(v,max)=>Math.max(g,Math.min(v,max-g));
@@ -258,7 +259,7 @@ function cardShow(id){
   c.style.left=best.x+"px";c.style.top=best.y+"px";
   if(c.scrollHeight>innerHeight-2*g)c.style.overflow="auto";   /* only when several dogs are too tall for the screen */
   const dog=s=>dogs.find(d=>d.stay_id==s);
-  c.onclick=e=>{pinned=true;const t=e.target.closest("[data-tab]");if(t)return cardTab(t.dataset.tab,t.closest(".dl").dataset.stay);
+  c.onclick=e=>{pinned=true;if(e.target.closest(".dl-add"))return openCheckIn(id,true);const t=e.target.closest("[data-tab]");if(t)return cardTab(t.dataset.tab,t.closest(".dl").dataset.stay);
     const l=e.target.closest(".dl-leave");if(l)return leaveToday(dog(l.dataset.stay));
     const b=e.target.closest(".dl-pick");if(b)pickUp(dog(b.dataset.stay),b.parentNode)};
   c.onchange=e=>{if(e.target.type==="checkbox")tick(dog(e.target.closest(".dl").dataset.stay),e.target)};
@@ -274,7 +275,8 @@ function wireCards(){
     const out=d.filter(leaving),late1=out.some(x=>late(x.check_out_date));
     e.setAttribute("aria-label",`${title(i)}, ${!LIVE.dogs?"dogs not loaded":names||"empty"}${out.length?late1?", overdue to leave":", leaving today":""}`);
     if(out.length){e.classList.add("leaving");e.insertAdjacentHTML("beforeend",`<b class="l-out">${late1?"LATE":"OUT"}</b>`)}
-    if(!d.length)return;e.classList.add("full");const s=e.querySelector("small");s?s.textContent=names:e.insertAdjacentHTML("beforeend",'<i class="l-in"></i>')});
+    if(!d.length)return;e.classList.add("full");const s=e.querySelector("small"),two=d.slice(0,2).map(x=>H(x.first_name)).join("<br>")+(d.length>2?` +${d.length-2}`:"");
+    s?s.innerHTML=two:e.insertAdjacentHTML("beforeend",'<i class="l-in"></i>')});
   f.onpointerover=e=>{if(e.pointerType==="mouse")cardSoon(ken(e))};
   f.onpointerleave=e=>{if(e.pointerType==="mouse")cardSoon(null)};
   f.onclick=e=>{const id=ken(e);id?kennelOpen(id):cardHide()};

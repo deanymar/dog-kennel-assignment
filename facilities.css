@@ -203,6 +203,11 @@ body.ds .dl-leave{font-size:14px;margin-top:2px}
 body.ds .dl-pick{font-size:14px;margin-top:2px}
 body.ds .mod.ci{max-width:620px;max-height:calc(100dvh - 32px);overflow:auto;padding:0;border-radius:14px}
 body.ds .mod.ci .dl-top{position:sticky;top:0;z-index:2}
+#dogcard .dl-add{justify-self:stretch;box-shadow:0 10px 30px rgba(40,35,40,.28)}
+.ci-dog+.ci-dog{border-top:4px solid var(--gold)}
+.ci-stay{padding:12px 14px 14px;border-top:1px solid var(--line)}
+.ci-sib{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px}
+.ci-sib span{display:flex;flex-wrap:wrap;gap:6px}
 .ci-body{display:flex;flex-direction:column;gap:10px;min-width:0}
 .ci-two.ci-feedrow{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
 body.ds button.ci-pic{display:block;width:100%;aspect-ratio:3/4;padding:0;overflow:hidden;border:2px dashed var(--line-strong);border-radius:8px;background:var(--neutral-bg);color:var(--neutral);cursor:pointer}
