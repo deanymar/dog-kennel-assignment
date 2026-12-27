@@ -31,6 +31,7 @@ Kennel assignment app for The Dog Stop. Plain HTML, CSS and JavaScript on GitHub
 | K5 | Dec 25 2026 | Top bar shows only People (admins) and Account. Order-tracker nav, the Tasks badge and its count query are removed. Header now reads Dog Kennel Assignment. |
 | K6 | Dec 25 2026 | Only index, People and Account stay. Order, SKU, supplier, product-group, usage and task code is removed from app.js, since those tables do not exist in this project. |
 | K7 | Dec 25 2026 | Dogs and stays are separate tables. Kennel is blank on stays until the kennels table exists; then populate stays.kennel_id and add the foreign key in the same migration. |
+| K8 | Dec 27 2026 | Facility address is a nullable text column on the existing sites table (migration 005). The table keeps its name for now; the UI calls each row a facility. Renaming the table is a separate decision. |
 
 ## Working notes
 - Every database change is a numbered migration in `supabase/migrations/`, added to git on the day it is applied.
