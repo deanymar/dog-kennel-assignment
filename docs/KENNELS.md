@@ -62,6 +62,12 @@ line shows what they lined up with. Off: they stay exactly where you let go. Hol
 
 **Turning** goes around the kennel's middle. Next to a wall it is pushed back onto the floor, but four turns always bring it back.
 
+### Photos and closing the check-in card
+
+- Click the photo box to choose a file, drag a picture onto the card, or copy a picture and press Ctrl+V (Cmd+V). Phones use **Paste photo**.
+- The picture is shrunk to 900 pixels and saved in the private bucket `dog-photos` when you press Check in.
+- Click outside the card to close it. What you typed comes back when you click that kennel again. **Cancel** clears it.
+
 ## 4. Draft, save and approval
 
 ```mermaid
@@ -159,7 +165,8 @@ can later be linked to a kennel without losing the link when it moves.
 
 ## 7. Not built yet
 
-- No photo upload yet: a new dog's card says "No photo".
+- A photo can only be added at check-in, not to a dog already in a kennel.
+- A replaced photo stays in storage until an admin deletes it in Supabase.
 - One dog per kennel. No booking ahead, and no screen to edit a visit after check-in.
 - No task list: an admin sees a waiting layout as a banner on that facility.
 - A facility cannot be edited or turned off from the app.

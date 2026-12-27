@@ -27,7 +27,7 @@ Kennel assignment app for The Dog Stop. Plain HTML, CSS and JavaScript on GitHub
 - [x] Core people and admin tables with row-level security (migration 001).
 - [x] Anonymous access and dangerous table privileges removed (migration 002).
 - [x] Dogs and stays tables with row-level security and the dog_stay_summary view (migration 003, applied Dec 25 2026).
-- [x] Optional dog photo path column (migration 004, applied Dec 25 2026). Image storage bucket not created yet.
+- [x] Optional dog photo path column (migration 004, applied Dec 25 2026). Private bucket `dog-photos` added by migration 009.
 - [x] Security advisor: one warning (leaked-password protection is off).
 - [x] Order-tracker links removed from the top bar (only People and Account remain). Page content still to test against the new project.
 - [x] First admin account created in Supabase (Dec 25 2026) and set to admin on the profiles table.
@@ -37,7 +37,7 @@ Kennel assignment app for The Dog Stop. Plain HTML, CSS and JavaScript on GitHub
 - [x] Dogs in kennels: hover card, feeding codes, medicine flag, full count, delete a layout with your password (migration 007, applied Dec 27 2026).
 - [x] Check a dog in on an empty kennel and mark it picked up (migration 008, applied Dec 27 2026).
 - [x] How to use walkthrough.
-- [ ] Upload dog photos from the app.
+- [x] Upload or paste a dog photo at check-in (migration 009).
 - [ ] Role tests for admin, purchaser and site_staff.
 
 ## Decisions
@@ -59,6 +59,7 @@ Kennel assignment app for The Dog Stop. Plain HTML, CSS and JavaScript on GitHub
 | K15 | Dec 27 2026 | Click an empty kennel to check a dog in, on a blank card laid out like the dog card (a driver's license). Typing the name of a dog already on file fills in its last name, birthday, feeding and medicine; everything can be changed. One dog per kennel for now. |
 | K16 | Dec 27 2026 | Admins, and staff at their own facilities, can check in and mark picked up. Pickup asks first and takes the time from the database. |
 | K17 | Dec 27 2026 | A How to use button walks through the real screens step by step. Nothing can be changed while it runs. |
+| K18 | Dec 27 2026 | A dog photo can be chosen, dragged in or pasted at check-in. Photos are private and shrunk before upload. Clicking outside the check-in card closes it and keeps what was typed; Cancel clears it. |
 
 ## Working notes
 - Every database change is a numbered migration in `supabase/migrations/`, added to git on the day it is applied.

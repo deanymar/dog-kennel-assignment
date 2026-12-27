@@ -181,6 +181,12 @@ body.ds .mod.ci{max-width:620px;max-height:calc(100dvh - 32px);overflow:auto;pad
 body.ds .mod.ci .dl-top{position:sticky;top:0;z-index:2}
 .ci-body{display:flex;flex-direction:column;gap:10px;min-width:0}
 .ci-two.ci-feedrow{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}
+body.ds button.ci-pic{display:block;width:100%;aspect-ratio:3/4;padding:0;overflow:hidden;border:2px dashed var(--line-strong);border-radius:8px;background:var(--neutral-bg);color:var(--neutral);cursor:pointer}
+body.ds button.ci-pic.hot{border-color:var(--ink);border-style:solid;background:var(--line-strong)}
+.ci-pic img,.ci .dl-ph .ci-pic span{width:100%;height:100%;object-fit:cover;display:flex;flex-direction:column;border:0;border-radius:0;aspect-ratio:auto;background:none}
+.ci-pic b{font-size:30px;line-height:1}
+body.ds .mod.ci .ci-hint{margin:6px 0 0;font-size:12px;white-space:normal}
+body.ds button.ci-paste{width:100%;margin-top:6px;font-size:13px;padding:6px}
 body.ds .mod.ci .ci-name input{font-size:22px;font-weight:700}
 body.ds .mod.ci label{display:flex;flex-direction:column;min-width:0;margin:0}
 body.ds .mod.ci textarea{font:inherit;font-size:16px;font-weight:400;padding:8px 12px;border:1px solid var(--line-strong);border-radius:9px;width:100%;resize:vertical;background:var(--surface);color:var(--ink)}
@@ -193,7 +199,7 @@ body.ds .ci-found button{display:flex;flex-direction:column;align-items:flex-sta
 .ci-found span{font-size:13px;font-weight:400;color:var(--mute)}
 body.ds .mod.ci .l-err{margin:0;color:var(--d)}.mod.ci .l-err:empty{display:none}
 /* On a phone the photo moves above the boxes, so they get the full width. */
-@media(max-width:520px){body.ds .mod.ci .dl-in{grid-template-columns:minmax(0,1fr)}.ci .dl-ph{width:96px}}
+@media(max-width:520px){body.ds .mod.ci .dl-in{grid-template-columns:minmax(0,1fr)}.ci .dl-ph{width:140px}.ci .ci-hint{display:none}}
 @media(max-width:380px){.ci-two,.ci-two.ci-feedrow{grid-template-columns:1fr}}
 .tour{position:fixed;inset:0;z-index:80}
 .tour.dim{background:rgba(0,0,0,.5)}
