@@ -17,7 +17,7 @@ Owner: Dean (pricing/data analyst, strong SQL, not a full-time web dev). Explain
 - Project: Dog Kennel Assignment (`mdrmtmlysnpugejpkyzc`), separate from the order tracker's project.
 - Migrations are plain SQL in `supabase/migrations/NNN_name.sql`. Ask Dean before any database change.
 - Any new table needs RLS on, plus policies for admin, purchaser and site_staff. Hiding a button is not security.
-- Applied to the live project: 001 to 006. 007 is written, not applied. How it all fits: `docs/KENNELS.md`.
+- Applied to the live project: 001 to 007. How it all fits: `docs/KENNELS.md`.
 - Structure only in git: no secrets, no real rows, no staff names or usernames.
 
 ## Hard rules

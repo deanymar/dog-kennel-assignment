@@ -3,6 +3,7 @@
 -- WHY: Dean wants to hover a kennel and see the dog in it, and to delete a layout only after typing the password again.
 -- SOURCE: Dean's requests, Dec 27 2026. Feeding codes are the ones used at work. Closes the TODO in 003 (stays.kennel_id).
 -- ACCESS: admin changes everything; purchaser reads; site_staff read only dogs with a visit in a kennel at a facility they are assigned to.
+-- Applied to Supabase project Dog Kennel Assignment (mdrmtmlysnpugejpkyzc) as migration 007_dogs_in_kennels. [Dec 27 2026]
 -- Rollback: drop view public.kennel_dogs; drop function public.delete_layout(bigint), private.delete_layout(bigint);
 --   drop trigger kennel_in_use on public.layout_items; drop function private.kennel_in_use();
 --   drop policy dogs_site_staff_read on public.dogs; drop policy stays_site_staff_read on public.stays;

@@ -34,7 +34,7 @@ Kennel assignment app for The Dog Stop. Plain HTML, CSS and JavaScript on GitHub
 - [x] Facility address column (migration 005, applied Dec 27 2026).
 - [x] Facility layouts: live layout, requests waiting for approval, private drafts (migration 006, applied Dec 27 2026).
 - [ ] Task list for admins, showing layouts waiting for approval (today they show as a banner on the facility).
-- [ ] Dogs in kennels: hover card, feeding codes, medicine flag, full count, delete a layout with your password (migration 007, written and tested, not applied yet).
+- [x] Dogs in kennels: hover card, feeding codes, medicine flag, full count, delete a layout with your password (migration 007, applied Dec 27 2026).
 - [ ] Add a dog, check in and check out from the app, upload photos.
 - [ ] Role tests for admin, purchaser and site_staff.
 
