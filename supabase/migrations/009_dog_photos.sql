@@ -79,4 +79,3 @@ begin
 end;
 $function$;
 
--- Pickup: stamps the time on the database's clock. The visit stays on file; the kennel becomes empty.
