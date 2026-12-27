@@ -103,3 +103,6 @@ textarea{width:100%;font:inherit;padding:8px 10px;border:1px solid var(--line);b
 .tabs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
 .tabs a{min-height:44px;display:inline-flex;align-items:center;padding:6px 14px;border:1px solid var(--line);border-radius:6px;color:var(--ink);text-decoration:none}
 .tabs a.on{background:var(--card);border-color:var(--a);color:var(--a);font-weight:600}
+
+/* The red pages give every button a pink hover, which hid the white menu lines. [Dec 27 2026] */
+body.ds header .hb:hover:not(:disabled){background:rgba(255,255,255,.16)}
