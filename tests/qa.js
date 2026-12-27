@@ -65,6 +65,9 @@ ok("filling stops at the wall", LK.fill([K("a", "1", 72)], "right", 5, [K("a", "
 ok("filling skips a taken spot", LK.fill([K("a", "1")], "right", 2, [K("a", "1"), K("b", "9", 4)], FLOOR, nid).length === 1);
 ok("flipping twice puts the door back", ["x", "y"].every((a) => LK.same(LK.flip(LK.flip(K("a", "1"), a), a), K("a", "1"))));
 ok("four turns put a kennel back", LK.same([1, 2, 3, 4].reduce((i) => LK.turn(i, FLOOR), K("a", "1", 20, 20)), K("a", "1", 20, 20)));
+const mid = LK.mid(K("a", "1", 0, 0));
+ok("four turns in a corner put a kennel back too", LK.same([1, 2, 3, 4].reduce((i) => LK.turn(i, FLOOR, mid), K("a", "1", 0, 0)), K("a", "1", 0, 0)));
+ok("a stretched edge snaps to a neighbour, else a whole foot, else stays free", LK.snapEdge(10.4, [10.5], 0.5, true).v === 10.5 && LK.snapEdge(10.4, [20], 0.5, true).v === 10 && LK.snapEdge(10.4, [], 0.5, false).v === 10.4);
 const d = LK.diff([K("a", "1"), K("b", "2")], [K("a", "1", 5), K("c", "3")]);
 ok("compare finds added, changed and removed", d.added.length === 1 && d.changed.length === 1 && d.removed.length === 1);
 

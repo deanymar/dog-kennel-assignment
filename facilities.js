@@ -284,6 +284,7 @@ function overlay(){
   const left=Math.max(sr.left-fr.left+4,Math.min(x+w/2-tw/2,sr.right-fr.left-tw-18));
   ov.innerHTML=`<div class="l-ov" style="left:${x}px;top:${y}px;width:${w}px;height:${h}px">
     ${["right","left","down","up"].filter(open).map(d=>`<button type="button" class="l-plus ${d}" data-fill="${d}" tabindex="-1" aria-label="Add more ${d}" title="Click for one more, drag for a whole row">+</button>`).join("")}
+    ${t.length===1&&!doors?["n","s","e","w"].map(c=>`<i class="l-ed ${c}" data-rs="${c}" title="Drag to stretch"></i>`).join(""):""}
     ${t.length===1&&ED.sel.has(t[0].id)?["nw","ne","sw","se"].map(c=>`<i class="l-rs ${c}" data-rs="${c}"></i>`).join(""):""}</div>
     <div class="l-tb" role="toolbar" aria-label="Quick actions" style="left:${left}px;top:${above?y-(open("up")?84:54):y+h+(open("down")?36:8)}px;width:${tw}px">
     ${doors?`<button data-act="fx" title="Flip left to right" aria-label="Flip left to right">${IC.fx}</button><button data-act="fy" title="Flip top to bottom" aria-label="Flip top to bottom">${IC.fy}</button>`:""}
@@ -376,11 +377,14 @@ function addKind(kind){
   if(all.length<ED.qty)msg(`Added ${all.length} of ${ED.qty}. The rest did not fit.`);
   const e=itemEl(i.id);if(e)e.scrollIntoView({block:"nearest",inline:"nearest"});
 }
+/* Turn one item. Remembers the point it turns around until the item is moved or resized, so four turns always end where they started. */
+const PIVOT=new Map(),placeOf=i=>[i.x,i.y,i.w,i.h].join();
+function turnItem(i){const p=PIVOT.get(i.id),mid=p&&p.at===placeOf(i)?p.mid:LK.mid(i),o=LK.turn(i,floor(),mid);PIVOT.set(i.id,{mid,at:placeOf(o)});return o}
 /* Flip, turn, duplicate or delete the hovered or selected things. */
 function act(a){
   const t=target();if(!t.length)return;const ids=new Set(t.map(i=>i.id)),each=fn=>change(()=>{ED.items=ED.items.map(i=>ids.has(i.id)?fn(i):i)});
   if(a==="fx"||a==="fy")each(i=>LK.flip(i,a==="fx"?"x":"y"));
-  else if(a==="turn")each(i=>LK.turn(i,floor()));
+  else if(a==="turn")each(turnItem);
   else if(a==="del"){change(()=>{ED.items=ED.items.filter(i=>!ids.has(i.id));ids.forEach(i=>ED.sel.delete(i));ED.hover=null});msg(`Deleted ${ids.size}. Undo brings ${ids.size===1?"it":"them"} back.`)}
   else if(a==="dup"){
     for(const d of["right","down","left","up"]){const c=LK.fill(t,d,1,ED.items,floor(),newId);if(c.length===t.length&&ED.items.length+c.length<=500){change(()=>{ED.items.push(...c);ED.sel=new Set(c.map(i=>i.id));ED.hover=null});return}}
@@ -419,15 +423,21 @@ function moveSel(e,before,only){
     ok?finish(before):restore(before)});
 }
 const inStage=v=>{const r=$("#stage").getBoundingClientRect();return v.clientX>r.left&&v.clientX<r.right&&v.clientY>r.top&&v.clientY<r.bottom};
-/* Drag a corner of the one selected item. */
+/* Drag an edge (n, s, e, w: yards and hallways) or a corner (nw, se ...) of one item to resize it. The opposite side stays put. */
 function resize(e,c){
-  const i=sel()[0];if(!i)return;const o={...i},p0=at(e),before=snapS(),s=ED.scale,W=c.includes("w"),N=c.includes("n");
+  const t=target()[0];if(!t)return;if(!ED.sel.has(t.id))pick([t.id]);
+  const i=byId(t.id),o={...i},p0=at(e),before=snapS(),s=ED.scale,R=o.x+o.w,B=o.y+o.h,others=ED.items.filter(k=>k.id!==i.id);
+  const xs=others.flatMap(k=>[k.x,k.x+k.w]),ys=others.flatMap(k=>[k.y,k.y+k.h]);
   track(e,v=>{
-    const p=at(v),g=ED.snap&&!v.altKey?Math.round:LK.r2,R=o.x+o.w,B=o.y+o.h;
-    if(W){i.x=LK.r2(Math.min(R-1,Math.max(0,g(o.x+p.x-p0.x))));i.w=LK.r2(R-i.x)}else i.w=LK.r2(Math.max(1,Math.min(ED.w,g(R+p.x-p0.x))-o.x));
-    if(N){i.y=LK.r2(Math.min(B-1,Math.max(0,g(o.y+p.y-p0.y))));i.h=LK.r2(B-i.y)}else i.h=LK.r2(Math.max(1,Math.min(ED.h,g(B+p.y-p0.y))-o.y));
+    const p=at(v),dx=p.x-p0.x,dy=p.y-p0.y,snap=(n,lines)=>LK.snapEdge(n,lines,6/s,ED.snap&&!v.altKey),guide=[];
+    const lim=(n,lo,hi)=>Math.min(hi,Math.max(lo,n));
+    if(c.includes("w")){const g=snap(o.x+dx,xs);i.x=LK.r2(lim(g.v,0,R-1));i.w=LK.r2(R-i.x);if(g.line===i.x)guide.push(["x",i.x])}
+    if(c.includes("e")){const g=snap(R+dx,xs),r=lim(g.v,o.x+1,ED.w);i.w=LK.r2(r-o.x);if(g.line===r)guide.push(["x",r])}
+    if(c.includes("n")){const g=snap(o.y+dy,ys);i.y=LK.r2(lim(g.v,0,B-1));i.h=LK.r2(B-i.y);if(g.line===i.y)guide.push(["y",i.y])}
+    if(c.includes("s")){const g=snap(B+dy,ys),b=lim(g.v,o.y+1,ED.h);i.h=LK.r2(b-o.y);if(g.line===b)guide.push(["y",b])}
     put($("#lay"),i,s,"sel");$("#ov").innerHTML="";
-    $("#fx").innerHTML=`<div class="l-size" style="left:${(i.x+i.w/2)*s}px;top:${(i.y+i.h)*s}px">${i.w} × ${i.h} ft</div>`;
+    $("#fx").innerHTML=`<div class="l-size" style="left:${(i.x+i.w/2)*s}px;top:${(i.y+i.h)*s}px">${i.w} × ${i.h} ft</div>`+
+      guide.map(([a,n])=>`<i class="l-guide" style="${a==="x"?`left:${n*s}px;top:0;width:1px;height:100%`:`top:${n*s}px;left:0;height:1px;width:100%`}"></i>`).join("");
   },(v,ok)=>ok?finish(before):restore(before));
 }
 /* The round +. Click = one more. Drag = as many as fit up to the pointer, shown as ghosts with a count. Works on a whole selected row. */
@@ -512,7 +522,7 @@ function wireEdit(){
     if(i){if(!ED.sel.has(i.dataset.id)){pick([i.dataset.id]);i.scrollIntoView({block:"nearest",inline:"nearest"})}}else if(ED.sel.size)pick([])});
   /* Hover shows the handles after a short pause, so sweeping the mouse across a row does not flash them. */
   st.addEventListener("pointerover",e=>{
-    if(e.pointerType==="touch"||dragging)return;const i=e.target.closest(".l-it"),keep=e.target.closest(".l-tb,.l-plus,.l-rs");clearTimeout(hovT);
+    if(e.pointerType==="touch"||dragging)return;const i=e.target.closest(".l-it"),keep=e.target.closest(".l-tb,.l-plus,.l-rs,.l-ed");clearTimeout(hovT);
     if(keep)return;const id=i?i.dataset.id:null;if(id===ED.hover)return;
     hovT=setTimeout(()=>{if(dragging||mode!=="edit")return;ED.hover=id&&byId(id)?id:null;overlay()},id?300:500)});
   st.addEventListener("pointerleave",()=>{clearTimeout(hovT);hovT=setTimeout(()=>{if(!dragging&&mode==="edit"){ED.hover=null;overlay()}},500)});

@@ -98,6 +98,13 @@ body.ds .l-plus{position:absolute;pointer-events:auto;width:26px;height:26px;min
 .l-plus.right{right:-32px;top:calc(50% - 13px)}.l-plus.left{left:-32px;top:calc(50% - 13px)}.l-plus.up{top:-32px;left:calc(50% - 13px)}.l-plus.down{bottom:-32px;left:calc(50% - 13px)}
 .l-rs{position:absolute;pointer-events:auto;width:12px;height:12px;background:var(--surface);border:2px solid var(--focus);touch-action:none}
 .l-rs.nw{left:-7px;top:-7px;cursor:nwse-resize}.l-rs.se{right:-7px;bottom:-7px;cursor:nwse-resize}.l-rs.ne{right:-7px;top:-7px;cursor:nesw-resize}.l-rs.sw{left:-7px;bottom:-7px;cursor:nesw-resize}
+/* Stretch bars on the four sides of a yard or hallway. The whole side can be grabbed; the short bar shows where. [Dec 27 2026] */
+.l-ed{position:absolute;pointer-events:auto;touch-action:none;display:flex;align-items:center;justify-content:center}
+.l-ed::before{content:"";background:var(--surface);border:2px solid var(--focus);border-radius:4px}
+.l-ed.n,.l-ed.s{left:0;right:0;height:12px;cursor:ns-resize}.l-ed.e,.l-ed.w{top:0;bottom:0;width:12px;cursor:ew-resize}
+.l-ed.n{top:-6px}.l-ed.s{bottom:-6px}.l-ed.e{right:-6px}.l-ed.w{left:-6px}
+.l-ed.n::before,.l-ed.s::before{width:min(34px,40%);height:8px}.l-ed.e::before,.l-ed.w::before{height:min(34px,50%);width:8px}
+.l-ed:hover::before{background:var(--focus)}
 .l-tb{position:absolute;display:flex;background:var(--card);border:1px solid var(--line-strong);border-radius:10px;box-shadow:0 4px 14px rgba(40,35,40,.2);z-index:14;padding:2px}
 body.ds .l-tb button{border:0;width:44px;height:44px;padding:0;display:flex;align-items:center;justify-content:center;color:var(--ink);background:none}
 /* Side panel. On phones it becomes a sheet at the bottom, only while something is selected. */
