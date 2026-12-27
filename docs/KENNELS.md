@@ -134,7 +134,7 @@ Admins can do both anywhere, staff at their own facilities, purchasers cannot. B
 ### How to use
 
 Every page has a **How to use** button that explains that page on the real screen; the layout editor and the review screen have their own.
-The steps are the `TOURS` lists at the top of `tour.js`, one per page. Nothing can be saved while it runs.
+The steps are the `TOURS` lists at the top of `tour.js`, one per page. Nothing can be saved while it runs. **Full tutorial**, on the Facilities page, runs all of them in order.
 
 ### Delete a whole layout
 
