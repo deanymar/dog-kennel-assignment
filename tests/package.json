@@ -1,0 +1,8 @@
+{
+  "name": "dog-kennel-assignment-tests",
+  "private": true,
+  "description": "QA checks for the static site. No dependencies, so no npm install is needed.",
+  "scripts": {
+    "test": "node qa.js"
+  }
+}
