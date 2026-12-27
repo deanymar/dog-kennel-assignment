@@ -15,8 +15,9 @@ const two=n=>String(n).padStart(2,"0");
 const todayStr=()=>new Date().toLocaleDateString("en-CA",{timeZone:"America/Chicago"});
 /* Leaving: the check-out date is today or has passed and the dog is still here. */
 const leaving=d=>!!d.check_out_date&&d.check_out_date<=todayStr();
-/* Now, in the shape a date-and-time box wants. */
-const localNow=()=>{const n=new Date();return `${n.getFullYear()}-${two(n.getMonth()+1)}-${two(n.getDate())}T${two(n.getHours())}:${two(n.getMinutes())}`};
+/* A time in the shape a date-and-time box wants. */
+const localStamp=n=>`${n.getFullYear()}-${two(n.getMonth()+1)}-${two(n.getDate())}T${two(n.getHours())}:${two(n.getMinutes())}`;
+const localNow=()=>localStamp(new Date());
 let FEEDING=null;
 
 /* ---------- Photos ----------
@@ -45,34 +46,42 @@ async function shrink(file){
 /* What was typed in a form that was closed without checking in, so a stray click outside loses nothing. Cancel clears it. */
 const KEPT={};
 
-/* Pickup: confirm, stamp the time, show it on the card for a moment, then empty the kennel. */
+/* Pickup: confirm, stamp the time, show it on the card for a moment, then empty the kennel. Dogs that share the kennel and are due
+ * with this one go home with it. */
 async function pickUp(d,cell){
-  if(!await ask(`Has ${d.first_name} been picked up?`,"This records the time now and empties the kennel.",{ok:"Yes, picked up",safe:true}))return;
-  const site=SITE&&SITE.site_id,r=await sb.rpc("check_out",{p_stay_id:d.stay_id});
-  if(r.error)return msg(dogError(r.error),1);
-  if(cell&&cell.isConnected)cell.textContent=when(r.data);
-  msg(`${d.first_name} picked up, ${when(r.data)}.`);
-  await new Promise(z=>setTimeout(z,1200));
+  const group=inKennel(d.kennel_id).filter(x=>x.stay_id===d.stay_id||(leaving(d)?leaving(x):x.check_out_date===d.check_out_date)),names=andList(group.map(x=>x.first_name));
+  if(!await ask(`Ha${group.length>1?"ve":"s"} ${names} been picked up?`,"This records the time now and empties the kennel.",{ok:"Yes, picked up",safe:true}))return;
+  const site=SITE&&SITE.site_id;let at=null;
+  for(const x of group){const r=await sb.rpc("check_out",{p_stay_id:x.stay_id});if(r.error){msg(dogError(r.error),1);break}at=r.data}
+  if(at){if(cell&&cell.isConnected)cell.textContent=when(at);msg(`${names} picked up, ${when(at)}.`);await new Promise(z=>setTimeout(z,1200))}
   if(SITE&&SITE.site_id===site&&mode==="view"){cardHide();loadCounts();if(await loadLayout()&&mode==="view")draw()}
 }
 
-/* Make today the check-out day (owner came early, or no date was given), which brings up the checklist. */
+/* Make today the check-out day (owner came early, or no date was given), which brings up the checklist.
+ * Dogs sharing a kennel keep the same dates, so the others move to today with this one. */
+const andList=a=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+" and "+a[a.length-1];
 async function leaveToday(d){
-  if(!await ask(`Is ${d.first_name} leaving today?`,"This changes the check-out date to today and opens the exit checklist.",{ok:"Yes, today",safe:true}))return;
-  const site=SITE&&SITE.site_id,r=await sb.rpc("leave_today",{p_stay_id:d.stay_id});
-  if(r.error)return msg(dogError(r.error),1);
-  if(SITE&&SITE.site_id===site&&mode==="view"){cardHide();if(await loadLayout()&&mode==="view"){draw();cardShow(d.kennel_id);pinned=true;cardTab("check",d.stay_id)}}
+  const move=[d].concat(inKennel(d.kennel_id).filter(x=>x.stay_id!==d.stay_id&&!leaving(x))),names=andList(move.map(x=>x.first_name));
+  if(!await ask(move.length>1?`Are you sure ${names} are leaving today?`:`Is ${d.first_name} leaving today?`,
+    move.length>1?"They share a kennel, so this changes all their check-out dates to today and opens their exit checklists.":"This changes the check-out date to today and opens the exit checklist.",{ok:"Yes, today",safe:true}))return;
+  const site=SITE&&SITE.site_id;
+  for(const x of move){const r=await sb.rpc("leave_today",{p_stay_id:x.stay_id});if(r.error){msg(dogError(r.error),1);break}}
+  if(SITE&&SITE.site_id===site&&mode==="view"){cardHide();if(await loadLayout()&&mode==="view"){draw();cardShow(d.kennel_id);pinned=true;cardTab("check","all")}}
 }
 
-/* Tick one step. The database removes the dog itself when the last one is ticked. */
-async function tick(d,box){
+/* Tick one step for every dog leaving from the kennel. The database removes each dog when its last step is ticked. */
+async function tick(dogs,box){
   const site=SITE&&SITE.site_id,item=+box.value,on=box.checked;box.disabled=true;
-  const r=await sb.rpc("set_check",{p_stay_id:d.stay_id,p_item_id:item,p_done:on});
-  if(r.error){box.checked=!on;box.disabled=false;return msg(dogError(r.error),1)}
-  d.checked=(d.checked||[]).filter(x=>x!==item).concat(on?[item]:[]);
-  if(box.isConnected){box.disabled=false;cardCount(d)}
-  if(r.data!==true)return;
-  msg(`Checklist done. ${d.first_name} is checked out.`);
+  for(const d of dogs){
+    if(d.gone)continue;
+    const r=await sb.rpc("set_check",{p_stay_id:d.stay_id,p_item_id:item,p_done:on});
+    if(r.error){box.checked=!on;box.disabled=false;return msg(dogError(r.error),1)}
+    d.checked=(d.checked||[]).filter(x=>x!==item).concat(on?[item]:[]);d.gone=r.data===true;
+  }
+  if(box.isConnected){box.disabled=false;cardCount(dogs)}
+  if(!dogs.every(d=>d.gone)||dogs.said)return;
+  dogs.said=true;
+  msg(`Checklist done. ${andList(dogs.map(d=>d.first_name))} ${dogs.length>1?"are":"is"} checked out.`);
   await new Promise(z=>setTimeout(z,900));
   if(SITE&&SITE.site_id===site&&mode==="view"){cardHide();loadCounts();if(await loadLayout()&&mode==="view")draw()}
 }
@@ -225,6 +234,11 @@ async function openCheckIn(kennelId,join){
     const empty=blocks.find(b=>!b.name());if(empty){show(empty);empty.focus();return err(blocks.length>1?"Enter each pet's name, or remove the extra one.":"Enter the pet's name.")}
     if(!at)return err("Enter the check-in date and time.");
     if(out&&out<at.slice(0,10))return err("Check-out is before check-in.");
+    const other=there.filter(x=>x.check_in_date!==at.slice(0,10)||(x.check_out_date||"")!==out);
+    if(other.length){
+      const has=other.map(x=>`${x.first_name}: ${day(x.check_in_date)} to ${day(x.check_out_date).replace("Not set","no date")}`).join(". ");
+      if(!await ask("Are you sure the dates should differ?",`${has}. This check-in: ${day(at.slice(0,10))} to ${out?day(out):"no date"}. Dogs sharing a kennel normally have the same dates.`,{ok:"Yes, keep different",safe:true}))return;
+      if(busy||!d.isConnected)return}
     busy=true;q("#ci-save").disabled=true;err("");
     const fail=t=>{busy=false;q("#ci-save").disabled=false;err(t)};
     for(const b of blocks)if(b.photo&&!b.uploaded){
@@ -244,7 +258,8 @@ async function openCheckIn(kennelId,join){
   else{
     const first=hooks.add(null,null);
     if(join&&there[0]){   /* a sibling usually goes home with the one already there, and may already be on file */
-      const t=there[0];q("#ci-out").value=t.check_out_date&&t.check_out_date>=todayStr()?t.check_out_date:"";q("#ci-outt").value=q("#ci-out").value&&t.check_out_time?t.check_out_time.slice(0,5):"";
+      const t=there[0];if(t.actual_check_in)q("#ci-in").value=localStamp(new Date(t.actual_check_in));
+      q("#ci-out").removeAttribute("min");q("#ci-out").value=t.check_out_date||"";q("#ci-outt").value=t.check_out_time?t.check_out_time.slice(0,5):"";
       first.el.querySelector(".ci-l").value=t.last_name||"";
       const r=await sb.rpc("find_siblings",{p_site_id:site,p_dog_id:t.dog_id});
       if(!r.error&&d.isConnected){

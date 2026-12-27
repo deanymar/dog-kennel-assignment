@@ -64,6 +64,8 @@ Kennel assignment app for The Dog Stop. Plain HTML, CSS and JavaScript on GitHub
 | K20 | Dec 27 2026 | Ticking the last step checks the dog out, with no other button. A dog cannot be picked up with a step unticked. "Leaving today" handles an early pickup. |
 | K21 | Dec 27 2026 | A Today page shows dogs here, leaving, overdue, arrived and gone home. |
 | K22 | Dec 27 2026 | A kennel takes up to 4 dogs, added with Add sibling. Dogs that share a kennel are remembered as siblings, and picking one adds the others to the form. Each keeps its own exit checklist. Remove permanently breaks a sibling link and keeps the dog. |
+| K23 | Dec 27 2026 | Dogs sharing a kennel share check-in and check-out dates. Different dates need a confirmation, and Leaving today moves them all. |
+| K24 | Dec 27 2026 | One exit checklist per kennel: dogs that share it go home together. The Today page opens the same dog card from its kennel links. |
 
 ## Working notes
 - Every database change is a numbered migration in `supabase/migrations/`, added to git on the day it is applied.
