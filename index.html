@@ -1,8 +1,8 @@
 <!doctype html>
 <!--
-  FILE: index.html = FACILITIES (home page). Lists each facility with its address and kennel counts.
+  FILE: index.html = FACILITIES (home page). Shows each facility as a box with its address, and an Add box to create one.
   WHAT: a table of facilities (rows from the sites table, which the UI calls facilities). Click a row to open its layout page.
-  WHY: Dean asked for a facility list as the home page, replacing the test page. Kennel counts stay as dashes until the kennels table exists.
+  WHY: Dean asked for a facility list as the home page, replacing the test page. Kennel counts show 0 until kennels are added (the kennels table is not built yet).
   Reads: sites (through app.js loadData). No writes.
   SOURCE: Dean's request, Dec 27 2026; DESIGN.md section 5 (tables, status badges, empty states). [DESIGN v2, Dec 27 2026]
   Loads: supabase-js (CDN), config.js, app.js, then the script below.
@@ -67,23 +67,21 @@ body.ds table th{font-size:14px;color:var(--mute);font-weight:600}
 /* Green and red message bar (msg in app.js) keeps its colours; only the font and radius follow the system. */
 body.ds #msg{border-radius:9px;font-size:16px}
 
-
-/* Facility table: a plain white panel. It scrolls inside its own box on phones, never the page. */
-body.ds .fx{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:12px}
-body.ds .fx table{width:100%;border-collapse:collapse;min-width:520px}
-body.ds .fx th{text-align:left}
-body.ds .fx td,body.ds .fx th{vertical-align:middle}
-body.ds .fx tbody tr{min-height:52px;cursor:pointer}
-body.ds .fx tbody tr:hover{background:var(--red-tint)}
-body.ds .fx tbody tr:focus-visible{outline:3px solid var(--focus);outline-offset:-3px}
-body.ds .fx .nm{font-weight:700;color:var(--ink);font-size:16px}
-body.ds .fx a.nm{color:var(--ink);text-decoration:none}
-body.ds .fx td.num{font-variant-numeric:tabular-nums}
-body.ds .pill{display:inline-block;padding:4px 10px;border-radius:8px;font-size:13px;font-weight:600;background:#E7E5E4;color:#57534E}
+/* Facility boxes: a grid of equal-size boxes. Each facility is red with white text; hover darkens it. */
+body.ds .fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
+body.ds .fbox{display:flex;flex-direction:column;justify-content:space-between;min-height:180px;padding:20px;border-radius:12px;background:var(--red);color:var(--surface);text-decoration:none;border:1px solid var(--red);box-shadow:0 4px 14px #2823280A;transition:background .15s,box-shadow .15s}
+body.ds .fbox:hover,body.ds .fbox:focus-visible{background:var(--red-dark);box-shadow:0 8px 23px #28232818}
+body.ds .fbox .fn{font-size:1.25rem;font-weight:700;letter-spacing:-.025em;line-height:1.2;margin:0 0 8px;color:var(--surface)}
+body.ds .fbox .fa{font-size:15px;color:var(--header-subtext);margin:0}
+body.ds .fbox .fc{font-size:14px;font-weight:600;color:var(--surface);margin-top:16px;border-top:1px solid rgba(255,255,255,.35);padding-top:12px}
+body.ds .fadd{display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:180px;padding:20px;border-radius:12px;background:var(--card);color:var(--red-dark);border:2px dashed var(--red);font-weight:700;font-size:1.1rem;cursor:pointer;font-family:inherit}
+body.ds .fadd:hover{background:var(--red-tint)}
+body.ds .fadd .plus{font-size:2.25rem;line-height:1;margin-bottom:6px}
+body.ds .fform{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:16px;max-width:560px}
+body.ds .fform label{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+body.ds .fform .row{display:flex;gap:12px;flex-wrap:wrap}
 body.ds .lead{color:var(--mute);margin:0 0 16px}
-body.ds .empty{padding:24px;color:var(--mute)}
 </style>
-
 </head>
 <body class="ds">
 <main id="app"></main>
@@ -92,31 +90,45 @@ body.ds .empty{padding:24px;color:var(--mute)}
 <script src="config.js"></script>
 <script src="app.js"></script>
 <script>
-/* Home page. start() checks the session and loads sites into S.sites, then calls facilitiesPage(). */
+/* Home page. start() checks the session and loads sites into S.sites, then calls facilitiesPage().
+ * Kennel counts are 0 until the kennels table exists (K7). They are shown as 0, not made up. */
+let ADDING=false;
+function slugFor(name){
+  const base=String(name||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,30)||"facility";
+  return base+"-"+Date.now().toString(36);
+}
 function facilitiesPage(){
   const rows=(S.sites||[]).filter(s=>s.is_active!==false).sort((a,b)=>String(a.name||"").localeCompare(String(b.name||"")));
-  const body=rows.length
-    ? rows.map(s=>{
-        const link="facility.html?s="+encodeURIComponent(s.site_code||"");
-        const addr=s.address?H(s.address):'<span class="m">Not entered yet</span>';
-        return `<tr tabindex="0" data-href="${H(link)}">
-          <td><a class="nm" href="${H(link)}">${H(s.name||"(no name)")}</a></td>
-          <td>${addr}</td>
-          <td class="num">&mdash;</td>
-          <td class="num"><span class="pill">Not set up</span></td></tr>`;
-      }).join("")
-    : `<tr><td colspan="4" class="empty">No facilities yet. Add one from the database; the address can be filled in later.</td></tr>`;
+  const boxes=rows.map(s=>{
+    const link="facility.html?s="+encodeURIComponent(s.site_code||"");
+    return `<a class="fbox" href="${H(link)}">
+      <div><p class="fn">${H(s.name||"(no name)")}</p>
+      <p class="fa">${s.address?H(s.address):"Address not entered yet"}</p></div>
+      <div class="fc">0 kennels &middot; 0 full</div></a>`;
+  }).join("");
+  const form=ADDING?`<div class="fform" id="fform">
+      <h2>New facility</h2>
+      <label>Name<input id="fname" type="text" maxlength="80" autocomplete="off"></label>
+      <label>Address<input id="faddr" type="text" maxlength="200" autocomplete="off"></label>
+      <div class="row"><button class="pri" id="fsave">Save facility</button><button id="fcancel">Cancel</button></div>
+    </div>`:"";
   $("#app").innerHTML=`
     <h1 style="font-size:clamp(2rem,5vw,3rem);font-weight:700;letter-spacing:-.045em;line-height:1.1;margin:0 0 8px">Facilities</h1>
-    <p class="lead">Each facility, its address, and how many kennels are full. Kennel counts show once the kennels are set up.</p>
-    <div class="fx"><table>
-      <thead><tr><th scope="col">Facility</th><th scope="col">Address</th><th scope="col">Kennels</th><th scope="col">Full</th></tr></thead>
-      <tbody>${body}</tbody>
-    </table></div>`;
-  document.querySelectorAll("tr[data-href]").forEach(tr=>{
-    tr.onclick=e=>{if(e.target.closest("a"))return;location.href=tr.dataset.href};
-    tr.onkeydown=e=>{if(e.key==="Enter")location.href=tr.dataset.href};
-  });
+    <p class="lead">Each box is a facility. Click one to open it.</p>
+    ${form}
+    <div class="fgrid">${boxes}
+      <button class="fadd" id="fopen" type="button"><span class="plus">+</span>Add facility</button>
+    </div>`;
+  const open=$("#fopen");if(open)open.onclick=()=>{ADDING=true;facilitiesPage();const f=$("#fname");if(f)f.focus()};
+  const cancel=$("#fcancel");if(cancel)cancel.onclick=()=>{ADDING=false;facilitiesPage()};
+  const save=$("#fsave");if(save)save.onclick=async()=>{
+    const name=$("#fname").value.trim(),address=$("#faddr").value.trim();
+    if(!name)return msg("Enter a name for the facility.",1);
+    save.disabled=true;
+    const r=await sb.from("sites").insert({name,address:address||null,site_code:slugFor(name),is_active:true});
+    if(r.error){save.disabled=false;return msg(nice(r.error),1)}
+    msg("Facility saved.");ADDING=false;location.reload();
+  };
 }
 start("index",facilitiesPage);
 </script>
