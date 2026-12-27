@@ -17,7 +17,7 @@ in the same change as the code. Decisions (K1, K2 ...) are listed in the [README
 | Regular kennel | 4 x 6 | red, yellow door |
 | Luxury kennel | 6 x 8 | red, gold border, yellow door |
 | Barber kennel | 4 x 4 | dark red, yellow door |
-| Utility kennel | 4 x 4 | near-black, yellow door |
+| Utility kennel (never for dogs) | 4 x 4 | near-black, yellow door |
 | Yard (not a kennel) | 20 x 14 | dashed outline |
 | Hallway (not a kennel) | 24 x 4 | plain grey |
 

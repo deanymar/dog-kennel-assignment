@@ -88,7 +88,7 @@ async function tick(dogs,box){
 
 /* One dog's part of the form: photo on the left, boxes on the right. The first one carries the ids the rest of the page uses.
  * site = facility, H2 = hooks into the whole form: {all(), add(dog,from), drop(block), err(text)}. */
-const MAX_DOGS=4;
+const MAX_DOGS=4,NO_DOGS="Dogs cannot be placed in a utility kennel.";
 function dogBlock(site,H2,n){
   const el=document.createElement("div");el.className="dl-in ci-dog";const id=x=>n?"":`id="${x}"`;
   el.innerHTML=`<div class="dl-ph"><button type="button" ${id("ci-pic")} class="ci-pic" aria-label="Add a photo"></button><input ${id("ci-file")} class="ci-file" type="file" accept="image/*" hidden>
@@ -164,7 +164,7 @@ function dogBlock(site,H2,n){
 /* The check-in form for a kennel. With join, the kennel already has a dog and this adds a sibling to it. */
 async function openCheckIn(kennelId,join){
   if(document.querySelector(".ov"))return;
-  const i=LIVE.items.find(x=>x.id===kennelId),site=SITE.site_id;if(!i)return;cardHide();
+  const i=LIVE.items.find(x=>x.id===kennelId),site=SITE.site_id;if(!i)return;if(!LK.takesDogs(i))return msg(NO_DOGS,1);cardHide();
   if(!FEEDING){const f=await sb.from("feeding").select("*");if(f.error)return msg(nice(f.error),1);FEEDING=(f.data||[]).sort((a,b)=>a.feeding_id-b.feeding_id)}
   if(document.querySelector(".ov")||!SITE||SITE.site_id!==site)return;
   const there=join?inKennel(kennelId):[],room=MAX_DOGS-there.length,key=kennelId+(join?"+":"");

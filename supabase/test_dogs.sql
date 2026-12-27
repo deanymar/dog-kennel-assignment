@@ -19,7 +19,7 @@ with t (n, first_name, dob, photo, medicine, feeding, days_ago, stays_for, arriv
   (31, 'Rosie', date '2020-10-10', 'images/test-dogs/rosie.jpg', false, 4, 2, 4, time '14:25', array['Tennis ball']::text[]),
   (34, 'Tank', date '2015-07-04', 'images/test-dogs/tank.jpg', true, 2, 5, 9, time '07:30', array['Bed', 'Medicine bag']::text[]),
   (37, 'Waffles', date '2023-09-09', 'images/test-dogs/waffles.jpg', false, 1, 1, 2, time '17:15', array['Rope toy']::text[]),
-  (42, 'Ziggy', date '2022-01-22', 'images/test-dogs/ziggy.jpg', false, 4, 0, 3, time '06:50', array['Harness', 'Treats']::text[])
+  (40, 'Ziggy', date '2022-01-22', 'images/test-dogs/ziggy.jpg', false, 4, 0, 3, time '06:50', array['Harness', 'Treats']::text[])
 ), k as (
   select item_id, label from public.layout_items
   where kind not in ('yard', 'hallway') and site_id = (select min(site_id) from public.facility_layouts)

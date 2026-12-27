@@ -236,7 +236,7 @@ function dogCard(dogs,i){
     (checks?`<div class="dl-check" data-stay="all" hidden><h3>${H(andList(out.map(d=>d.first_name)))}</h3>${list.map(c=>`<label><input type="checkbox" value="${c.item_id}" ${ticked(out,c.item_id)?"checked":""} ${canHandle()?"":"disabled"}><span>${H(c.label)}</span></label>`).join("")}
       <p class="m">${canHandle()?out.length>1?"One checklist for the kennel. Ticking the last one checks them all out.":"Ticking the last one checks the dog out.":"Staff tick these off."}</p></div>`:"");
   return `<article class="dl"><div class="dl-top"><span>The Dog Stop</span><b>${H(title(i))}</b></div>
-    <div class="dl-tabs" role="tablist">${tabs}${checks}${canHandle()&&dogs.length<MAX_DOGS?'<button type="button" class="dl-add">+ Add sibling</button>':""}</div>${panels}</article>`;
+    <div class="dl-tabs" role="tablist">${tabs}${checks}${canHandle()&&dogs.length<MAX_DOGS&&LK.takesDogs(i)?'<button type="button" class="dl-add">+ Add sibling</button>':""}</div>${panels}</article>`;
 }
 /* A step counts once every dog leaving from the kennel has it. */
 const ticked=(dogs,item)=>dogs.every(d=>(d.checked||[]).includes(item));
@@ -270,7 +270,7 @@ function cardHide(){clearTimeout(cardT);cardFor=null;pinned=false;const c=$("#do
 function cardShow(id){
   clearTimeout(cardT);const i=LIVE&&LIVE.items.find(x=>x.id===id),el=cardAnchor(id);if(!i||!el||mode!=="view"||cardFor===id)return;cardHide();cardFor=id;
   const dogs=inKennel(id),c=document.createElement("div");c.id="dogcard";c.setAttribute("role","status");
-  c.innerHTML=!LIVE.dogs?`<div class="dl-none"><b>${H(title(i))}</b>Dogs could not be loaded. Refresh the page.</div>`:dogs.length?dogCard(dogs,i):`<div class="dl-none"><b>${H(title(i))}</b>Empty${canHandle()?"<span>Click to check a dog in</span>":""}</div>`;
+  c.innerHTML=!LIVE.dogs?`<div class="dl-none"><b>${H(title(i))}</b>Dogs could not be loaded. Refresh the page.</div>`:dogs.length?dogCard(dogs,i):`<div class="dl-none"><b>${H(title(i))}</b>${LK.takesDogs(i)?"Empty":"Not for dogs"}${canHandle()&&LK.takesDogs(i)?"<span>Click to check a dog in</span>":""}</div>`;
   document.body.appendChild(c);
   if(LIVE.dogs&&dogs.length)cardTab("info",dogs[0].stay_id);
   /* Below, above, right or left: whichever covers the fewest other kennels, so you can keep moving along a row. Kept on the screen. */
@@ -308,7 +308,9 @@ function wireCards(){
 }
 /* Click, tap or Enter on a kennel: an empty one opens check-in; a full one keeps its card open. */
 function kennelOpen(id){
-  if(LIVE.dogs&&!inKennel(id).length&&canHandle())return openCheckIn(id);
+  if(LIVE.dogs&&!inKennel(id).length&&canHandle()){
+    if(LK.takesDogs(LIVE.items.find(x=>x.id===id)))return openCheckIn(id);
+    msg(NO_DOGS,1)}
   cardShow(id);pinned=true;
 }
 addEventListener("scroll",()=>{if(!pinned)cardHide()},{passive:true});
