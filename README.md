@@ -18,8 +18,11 @@ Kennel assignment app for The Dog Stop. Plain HTML, CSS and JavaScript on GitHub
 - [x] Security advisor: no lints.
 - [x] Order-tracker links removed from the top bar (only People and Account remain). Page content still to test against the new project.
 - [x] First admin account created in Supabase (Dec 25 2026) and set to admin on the profiles table.
+- [x] Facility address column (migration 005, applied Dec 27 2026).
+- [ ] Facility layouts: live layout, requests waiting for approval, private drafts (migration 006, written and tested, not applied yet).
+- [ ] Task list for admins, showing layouts waiting for approval (today they show as a banner on the facility).
+- [ ] Dogs in kennels: link stays to the kennels on the layout.
 - [ ] Role tests for admin, purchaser and site_staff.
-- [ ] Kennel tables designed (waiting on Dean's data description).
 
 ## Decisions
 | # | Date | Decision |
@@ -32,6 +35,9 @@ Kennel assignment app for The Dog Stop. Plain HTML, CSS and JavaScript on GitHub
 | K6 | Dec 25 2026 | Only index, People and Account stay. Order, SKU, supplier, product-group, usage and task code is removed from app.js, since those tables do not exist in this project. |
 | K7 | Dec 25 2026 | Dogs and stays are separate tables. Kennel is blank on stays until the kennels table exists; then populate stays.kennel_id and add the foreign key in the same migration. |
 | K8 | Dec 27 2026 | Facility address is a nullable text column on the existing sites table (migration 005). The table keeps its name for now; the UI calls each row a facility. Renaming the table is a separate decision. |
+| K9 | Dec 27 2026 | Anyone who can open a facility may draw its layout. An admin's save goes live. Anyone else's save waits as a request until an admin approves it or sends it back. The database enforces this. Kennel numbers are unique within a facility. |
+| K10 | Dec 27 2026 | On the layout every kennel is a red square with a yellow door (Dean's choice). Types are told apart by icon and word: luxury has a gold border, barber is dark red, utility is dark. |
+| K11 | Dec 27 2026 | index.html and facility.html are one screen (facilities.js), so clicking between them has no page load. Unfinished layouts save by themselves as a private draft on the person's account. |
 
 ## Working notes
 - Every database change is a numbered migration in `supabase/migrations/`, added to git on the day it is applied.

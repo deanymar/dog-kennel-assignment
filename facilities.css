@@ -1,0 +1,145 @@
+/*
+ * FILE: facilities.css = the look of the home page (facility boxes) and the facility layout editor.
+ * WHY: index.html and facility.html are the same screen with two addresses, so they share one style file.
+ * SOURCE: DESIGN.md v2 tokens (same values as people.html); decision K10 for the kennel look. [Dec 27 2026]
+ */
+/* DESIGN v2 tokens and shared rules, same values as people.html. */
+body.ds{
+  --red:#AF192B;--red-dark:#8C1121;--gold:#DCB768;--ink:#252328;--mute:#686368;--line:#E5E0DC;--line-strong:#686368;
+  --bg:#F6F5F3;--card:#FFFFFF;--surface:#FFFFFF;--red-tint:#FBE8EA;--a:#AF192B;--d:#991B1B;--w:#854D0E;--focus:#1664C0;
+  --ok:#166534;--warn-bg:#FEF3C7;--info:#1E40AF;--info-bg:#DBEAFE;--header-subtext:#FFE9EA;--off-bg:#EEEBE7;--off-ink:#625C56;--neutral:#57534E;--neutral-bg:#E7E5E4;
+  color-scheme:light;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.5;
+}
+body.ds *{box-sizing:border-box}
+body.ds :focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+body.ds header{background:var(--red);color:var(--surface);border-bottom:5px solid var(--gold);padding:10px 16px;z-index:30}   /* 10px keeps the bar under the 72px that makes fitNav() fold the menu */
+body.ds header .brand{color:var(--surface);text-transform:uppercase;letter-spacing:.06em;font-weight:800;font-size:16px}
+body.ds header nav a{color:var(--surface);min-height:44px;display:inline-flex;align-items:center}
+body.ds header nav a:hover,body.ds header nav a.on{background:rgba(255,255,255,.16)}
+body.ds header.compact nav{background:var(--red);border-bottom:none}
+body.ds header .pmenu{background:var(--card)}
+body.ds header .pmenu a,body.ds header .pmenu .pn{color:var(--ink)}
+body.ds header .hb,body.ds header .pfb{width:44px;height:44px;min-width:44px;min-height:44px;padding:0}
+body.ds header .hb{background:transparent;color:var(--surface);border-color:rgba(255,255,255,.6)}
+body.ds header .pfb{background:var(--surface);color:var(--red);border-color:var(--surface)}
+body.ds header .hb svg,body.ds header .pfb svg{width:24px;height:24px;stroke:currentColor}
+body.ds main{max-width:1080px;padding:16px 24px 40px}
+body.ds.wide main{max-width:1440px}
+body.ds h1{font-size:clamp(1.6rem,3.5vw,2.25rem);font-weight:700;letter-spacing:-.035em;line-height:1.1;margin:0}
+body.ds h2{font-size:1.1rem;font-weight:700;letter-spacing:-.02em;margin:0 0 12px}
+body.ds .m{font-size:14px;color:var(--mute)}
+body.ds .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px}
+body.ds label{font-size:14px;font-weight:600;color:var(--ink);gap:4px}
+body.ds input,body.ds select{font-size:16px;min-height:44px;padding:8px 12px;border:1px solid var(--line-strong);border-radius:9px;background:var(--surface);color:var(--ink);width:100%}
+body.ds button{min-height:44px;padding:8px 14px;border:1px solid var(--line-strong);border-radius:9px;background:var(--surface);color:var(--red-dark);font-size:15px;font-weight:700}
+body.ds button.pri{background:var(--red);border-color:var(--red);color:var(--surface)}
+body.ds button:disabled{background:var(--off-bg);border-color:var(--off-bg);color:var(--off-ink);opacity:1}
+@media(hover:hover){body.ds button:hover:not(:disabled){background:var(--red-tint)}body.ds button.pri:hover:not(:disabled){background:var(--red-dark)}}
+body.ds #msg.ok{background:var(--ok)}
+body.ds #msg{top:84px;border-radius:9px;font-size:16px;z-index:60;max-width:min(92vw,640px)}
+/* Page head and notices */
+.l-head{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.l-head p{margin:4px 0 0}
+.l-back{color:var(--red-dark);font-weight:700;display:inline-flex;align-items:center;min-height:44px;text-decoration:none}
+.l-acts{display:flex;flex-wrap:wrap;gap:8px}
+.l-note{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;background:var(--warn-bg);color:var(--w);border-radius:12px;padding:10px 16px;margin-bottom:12px}
+.l-note p{margin:0}.l-note.info{background:var(--info-bg);color:var(--info)}
+/* Tool bar */
+.l-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px;position:relative;z-index:20}
+.l-bar .sp{flex:1}
+body.ds .l-ic{width:44px;padding:0;display:inline-flex;align-items:center;justify-content:center;font-size:20px;color:var(--ink)}
+body.ds .l-ic svg,.l-tb svg,.l-menu svg,.l-it svg,.l-key svg,.l-btns svg{width:20px;height:20px;flex:none}
+.l-grp{display:inline-flex}.l-grp button{border-radius:0;margin-left:-1px}.l-grp button:first-child{border-radius:9px 0 0 9px}.l-grp button:last-child{border-radius:0 9px 9px 0}
+body.ds .l-tg[aria-pressed=true]{background:var(--red-tint);border-color:var(--red)}
+/* Add menu */
+.l-menu{position:absolute;top:52px;left:0;width:min(340px,calc(100vw - 32px));background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 23px rgba(40,35,40,.18);padding:12px}
+.l-menu .opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+body.ds .l-menu .opts button{display:flex;align-items:center;gap:8px;min-height:52px;text-align:left;color:var(--ink);touch-action:none;cursor:grab;padding:6px 10px}
+.l-sw{width:30px;height:30px;border-radius:4px;display:inline-flex;align-items:center;justify-content:center;flex:none;position:relative}
+.l-sw svg{width:16px!important;height:16px!important}
+.l-step{display:flex;align-items:center;gap:8px}.l-step .n{display:inline-flex}
+body.ds .l-step .n button{width:44px;padding:0;font-size:20px}body.ds .l-step .n input{width:60px;text-align:center;border-radius:0;border-left:0;border-right:0;padding:8px 4px}
+.l-step .n button:first-child{border-radius:9px 0 0 9px}.l-step .n button:last-child{border-radius:0 9px 9px 0}
+/* Work area */
+.l-work{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:12px;align-items:start}
+.l-wrap{position:relative;min-width:0}
+.l-zoom{position:absolute;right:12px;bottom:12px;z-index:16;box-shadow:0 1px 4px rgba(40,35,40,.2);border-radius:9px}
+.l-work.solo{grid-template-columns:minmax(0,1fr)}
+.l-stage{overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--off-bg);height:clamp(380px,calc(100dvh - 250px),900px);position:relative;overscroll-behavior:contain}
+.l-pad{position:relative;width:max-content;min-width:100%;min-height:100%;padding:92px 60px 72px;display:flex;justify-content:center;align-items:flex-start}
+.solo .l-pad{padding:20px}
+.l-floor{position:relative;background:var(--surface);outline:2px solid var(--ink);flex:none;user-select:none;-webkit-user-select:none}
+.l-floor .grid{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.l-it{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;overflow:hidden;line-height:1.1;font-weight:700;border-radius:2px;text-align:center}
+.edit .l-it{cursor:move}
+.l-it span{max-width:96%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.l-it small{font-size:11px;font-weight:600;max-width:92%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Kinds. Every kennel is red with a yellow door; the icon and the word tell the types apart, not the colour alone. */
+.k-regular,.k-luxury,.k-barber,.k-utility{background:var(--red);color:var(--surface);border:1px solid var(--surface);z-index:2}
+.k-luxury{box-shadow:inset 0 0 0 3px var(--gold)}
+.k-barber{background:var(--red-dark)}
+.k-utility{background:var(--ink)}
+.k-yard{background:var(--bg);color:var(--neutral);border:2px dashed var(--mute)}
+.k-hallway{background:var(--neutral-bg);color:var(--neutral);border:1px solid var(--line)}
+.l-door{position:absolute;background:var(--gold)}
+.l-it.sel{outline:3px solid var(--focus);outline-offset:0;z-index:4;touch-action:none}
+.k-yard.sel,.k-hallway.sel{z-index:1}
+.l-it.bad{outline:3px dashed var(--d);outline-offset:1px;z-index:5}
+.l-it.mk{outline:3px solid var(--info);outline-offset:1px;z-index:3}
+.l-tag{position:absolute;top:0;left:0;background:var(--info-bg);color:var(--info);font-size:11px;padding:1px 4px;font-weight:700}
+.l-ghost{position:absolute;border:2px dashed var(--red);background:var(--red-tint);opacity:.8;pointer-events:none;z-index:6;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--red-dark);overflow:hidden}
+.l-guide{position:absolute;background:var(--focus);pointer-events:none;z-index:8}
+.l-marq{position:absolute;border:1px solid var(--focus);background:rgba(22,100,192,.12);pointer-events:none;z-index:9}
+.l-size{position:absolute;background:var(--ink);color:var(--surface);font-size:13px;font-weight:600;padding:2px 8px;border-radius:6px;pointer-events:none;z-index:12;white-space:nowrap;transform:translate(-50%,8px)}
+/* Handles around whatever is hovered or selected: + to drag out more, corners to resize, and the flip bar. */
+.l-ov{position:absolute;pointer-events:none;z-index:10}
+body.ds .l-plus{position:absolute;pointer-events:auto;width:26px;height:26px;min-height:0;padding:0;border-radius:50%;background:var(--red);color:var(--surface);border:2px solid var(--surface);font-size:18px;line-height:1;display:flex;align-items:center;justify-content:center;touch-action:none;cursor:copy;box-shadow:0 1px 4px rgba(40,35,40,.4)}
+.l-plus::after,.l-rs::after{content:"";position:absolute;inset:-8px}
+.l-plus.right{right:-32px;top:calc(50% - 13px)}.l-plus.left{left:-32px;top:calc(50% - 13px)}.l-plus.up{top:-32px;left:calc(50% - 13px)}.l-plus.down{bottom:-32px;left:calc(50% - 13px)}
+.l-rs{position:absolute;pointer-events:auto;width:12px;height:12px;background:var(--surface);border:2px solid var(--focus);touch-action:none}
+.l-rs.nw{left:-7px;top:-7px;cursor:nwse-resize}.l-rs.se{right:-7px;bottom:-7px;cursor:nwse-resize}.l-rs.ne{right:-7px;top:-7px;cursor:nesw-resize}.l-rs.sw{left:-7px;bottom:-7px;cursor:nesw-resize}
+.l-tb{position:absolute;display:flex;background:var(--card);border:1px solid var(--line-strong);border-radius:10px;box-shadow:0 4px 14px rgba(40,35,40,.2);z-index:14;padding:2px}
+body.ds .l-tb button{border:0;width:44px;height:44px;padding:0;display:flex;align-items:center;justify-content:center;color:var(--ink);background:none}
+/* Side panel. On phones it becomes a sheet at the bottom, only while something is selected. */
+.l-panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px;max-height:clamp(380px,calc(100dvh - 250px),900px);overflow:auto}
+.l-panel h2{margin:0}.l-panel p{margin:0}
+.l-two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.l-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+body.ds .l-btns button{display:flex;align-items:center;justify-content:center;gap:6px;padding:8px;font-size:14px;color:var(--ink)}
+body.ds .l-btns button.dl{color:var(--d)}
+.l-more{border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:8px}
+.l-err{color:var(--d);font-size:14px;font-weight:600}
+.l-key{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:10px;font-size:14px;align-items:center}
+.l-key>span{display:inline-flex;align-items:center;gap:6px}
+.l-key .l-sw{width:24px;height:24px}
+.l-tips{margin:0;padding-left:18px;font-size:14px;color:var(--mute)}.l-tips li{margin-bottom:4px}
+@media(max-width:900px){
+  body.ds main{padding:12px 16px 30px}
+  .l-work{grid-template-columns:minmax(0,1fr)}
+  .l-stage{height:clamp(320px,calc(100dvh - 300px),700px)}
+  .l-panel{max-height:none}
+  .l-panel.has{position:fixed;left:0;right:0;bottom:0;z-index:40;max-height:42dvh;border-radius:16px 16px 0 0;box-shadow:0 -6px 20px rgba(40,35,40,.2);padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+  /* Editing on a phone uses the whole screen: the masthead and address step aside. */
+  .editing header,.editing .l-back,.editing .l-head .m{display:none}
+  .editing .l-head h1{font-size:1.2rem}
+  .editing .l-stage{height:clamp(320px,calc(100dvh - 210px),700px)}
+  .editing .sheet .l-stage{height:calc(60dvh - 150px);min-height:220px}
+  .editing .l-pad{padding:92px 40px 72px}
+  body.ds.editing .l-acts button{padding:8px 10px;font-size:14px}
+}
+@media(max-width:620px){.l-st{flex-basis:100%;order:9}.l-st:empty{display:none}}
+.l-st{font-size:14px;color:var(--mute);align-self:center}.l-st.bad{color:var(--d);font-weight:600}
+.l-lay{position:absolute;inset:0}
+/* Home page: a grid of equal-size facility boxes. Each facility is red with white text; hover darkens it. */
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
+.fbox{display:flex;flex-direction:column;justify-content:space-between;min-height:180px;padding:20px;border-radius:12px;background:var(--red);color:var(--surface);text-decoration:none;box-shadow:0 4px 14px rgba(40,35,40,.04);transition:background .15s,box-shadow .15s}
+.fbox:hover,.fbox:focus-visible{background:var(--red-dark);box-shadow:0 8px 23px rgba(40,35,40,.1)}
+.fbox p{margin:0}.fbox .fn{font-size:1.25rem;font-weight:700;letter-spacing:-.025em;line-height:1.2;margin:0 0 8px}
+.fbox .fa{font-size:15px;color:var(--header-subtext)}
+.fbox .fc{font-size:14px;font-weight:600;margin-top:16px;border-top:1px solid rgba(255,255,255,.35);padding-top:12px}
+body.ds .fadd{display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:180px;border-radius:12px;border:2px dashed var(--red);font-size:1.1rem}
+.fadd .plus{font-size:2.25rem;line-height:1;margin-bottom:6px}
+.fform{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:16px;max-width:560px}
+.fform label{margin-bottom:12px}
+@media(prefers-reduced-motion:reduce){.fbox{transition:none}}
+@media(max-width:380px){body.ds header .brand{font-size:14px;letter-spacing:.02em}}
