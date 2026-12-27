@@ -7,7 +7,7 @@
 body.ds{
   --red:#AF192B;--red-dark:#8C1121;--gold:#DCB768;--ink:#252328;--mute:#686368;--line:#E5E0DC;--line-strong:#686368;
   --bg:#F6F5F3;--card:#FFFFFF;--surface:#FFFFFF;--red-tint:#FBE8EA;--a:#AF192B;--d:#991B1B;--w:#854D0E;--focus:#1664C0;
-  --ok:#166534;--warn-bg:#FEF3C7;--info:#1E40AF;--info-bg:#DBEAFE;--header-subtext:#FFE9EA;--off-bg:#EEEBE7;--off-ink:#625C56;--neutral:#57534E;--neutral-bg:#E7E5E4;
+  --ok:#166534;--warn-bg:#FEF3C7;--info:#1E40AF;--info-bg:#DBEAFE;--header-subtext:#FFE9EA;--off-bg:#EEEBE7;--off-ink:#625C56;--neutral:#57534E;--neutral-bg:#E7E5E4;--leaving:#22C55E;--leaving-ink:#052E16;
   color-scheme:light;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.5;
 }
 body.ds *{box-sizing:border-box}
@@ -175,6 +175,30 @@ body.ds .dl-code{position:relative;min-height:0;padding:0;border:0;border-bottom
 .dl-code:hover .dl-tip,.dl-code:focus .dl-tip{visibility:visible}
 @media(max-width:420px){.dl-in{grid-template-columns:104px minmax(0,1fr);gap:12px;padding:12px}.dl dl{gap:6px 8px}}
 /* Check-in form, pickup button and the How to use walkthrough. [Dec 27 2026] */
+/* Leaving today: a thick green border and a small tag, so it does not depend on colour alone. */
+.l-it.leaving{border:0;outline:5px solid var(--leaving);outline-offset:-3px;z-index:3}
+.l-out{position:absolute;top:2px;right:2px;background:var(--leaving);color:var(--leaving-ink);font-size:10px;font-weight:800;line-height:1;padding:3px 4px;border-radius:4px;pointer-events:none}
+@media(max-width:600px){.l-it.leaving{outline-width:3px;outline-offset:-2px}.l-out{display:none}}
+.l-swout{border:4px solid var(--leaving);background:var(--red)}
+.dl-tabs{display:flex;gap:4px;padding:8px 14px 0;border-bottom:1px solid var(--line)}
+body.ds .dl-tabs button{border:0;border-bottom:4px solid transparent;border-radius:0;background:none;color:var(--mute);font-size:14px}
+body.ds .dl-tabs button[aria-selected=true]{border-bottom-color:var(--red);color:var(--ink)}
+.dl-check{padding:14px}.dl-check[hidden],.dl-in[hidden]{display:none}
+body.ds .dl-check label{display:flex;flex-direction:row;justify-content:flex-start;align-items:center;gap:12px;min-height:44px;margin:0;font-size:16px;font-weight:600;border-bottom:1px solid var(--line);cursor:pointer}
+body.ds .dl-check input{width:22px;height:22px;min-height:0;margin:0;padding:0;flex:none;accent-color:var(--leaving)}
+.dl-check input:checked+span{text-decoration:line-through;color:var(--mute)}
+body.ds .dl-leave{font-size:14px;margin-top:2px}
+/* Stats and Admin pages */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:16px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.tile b{display:block;font-size:32px;line-height:1.1;font-variant-numeric:tabular-nums}
+.tile.out{border:3px solid var(--leaving)}
+.rows{list-style:none;margin:0;padding:0}
+.rows li{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;min-height:52px;padding:8px 0;border-bottom:1px solid var(--line)}
+.rows li>b{min-width:130px}.rows .grow{flex:1 1 160px;color:var(--mute)}
+.rows a{font-weight:700;color:var(--red-dark);display:inline-flex;align-items:center;min-height:44px}
+.rows input{flex:1 1 200px;font-size:16px;min-height:44px}
+.card+.card{margin-top:14px}
 .dl-none span{display:block;font-size:13px;color:var(--mute)}
 body.ds .dl-pick{font-size:14px;margin-top:2px}
 body.ds .mod.ci{max-width:620px;max-height:calc(100dvh - 32px);overflow:auto;padding:0;border-radius:14px}

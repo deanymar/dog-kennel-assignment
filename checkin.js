@@ -1,7 +1,7 @@
 /*
  * FILE: checkin.js = putting a dog in a kennel (check-in form on an empty kennel) and taking it out (pickup from its card).
  * WHY: Dean asked to create the dog on the kennel itself, and to stamp the pickup time from the card.
- * READS: feeding, find_dogs (dogs already on file). WRITES: the functions check_in and check_out (008, 009) and new photos in the
+ * READS: feeding, find_dogs (dogs already on file). WRITES: the functions check_in, check_out, set_check and leave_today (008-010) and new photos in the
  * private bucket dog-photos (009). No direct table writes.
  * LOADED BY: index.html and facility.html, before facilities.js, which calls openCheckIn and pickUp.
  * SOURCE: Dean's request, Dec 27 2026. Decisions K15 and K16.
@@ -11,6 +11,10 @@ const canHandle=()=>role==="admin"||role==="site_staff";
 /* A clear message when the database part has not been added yet, instead of the server's wording. */
 const dogError=e=>e.code==="PGRST202"||/Could not find the function/i.test(e.message)?"Check-in and pickup are not switched on yet: a database update is still waiting.":nice(e);
 const two=n=>String(n).padStart(2,"0");
+/* Today at the business (America/Chicago), as YYYY-MM-DD. The database uses the same day. */
+const todayStr=()=>new Date().toLocaleDateString("en-CA",{timeZone:"America/Chicago"});
+/* Leaving: the check-out date is today or has passed and the dog is still here. */
+const leaving=d=>!!d.check_out_date&&d.check_out_date<=todayStr();
 /* Now, in the shape a date-and-time box wants. */
 const localNow=()=>{const n=new Date();return `${n.getFullYear()}-${two(n.getMonth()+1)}-${two(n.getDate())}T${two(n.getHours())}:${two(n.getMinutes())}`};
 let FEEDING=null;
@@ -49,6 +53,27 @@ async function pickUp(d,cell){
   if(cell&&cell.isConnected)cell.textContent=when(r.data);
   msg(`${d.first_name} picked up, ${when(r.data)}.`);
   await new Promise(z=>setTimeout(z,1200));
+  if(SITE&&SITE.site_id===site&&mode==="view"){cardHide();loadCounts();if(await loadLayout()&&mode==="view")draw()}
+}
+
+/* Make today the check-out day (owner came early, or no date was given), which brings up the checklist. */
+async function leaveToday(d){
+  if(!await ask(`Is ${d.first_name} leaving today?`,"This changes the check-out date to today and opens the exit checklist.",{ok:"Yes, today",safe:true}))return;
+  const site=SITE&&SITE.site_id,r=await sb.rpc("leave_today",{p_stay_id:d.stay_id});
+  if(r.error)return msg(dogError(r.error),1);
+  if(SITE&&SITE.site_id===site&&mode==="view"){cardHide();if(await loadLayout()&&mode==="view"){draw();cardShow(d.kennel_id);pinned=true;cardTab("check",d.stay_id)}}
+}
+
+/* Tick one step. The database removes the dog itself when the last one is ticked. */
+async function tick(d,box){
+  const site=SITE&&SITE.site_id,item=+box.value,on=box.checked;box.disabled=true;
+  const r=await sb.rpc("set_check",{p_stay_id:d.stay_id,p_item_id:item,p_done:on});
+  if(r.error){box.checked=!on;box.disabled=false;return msg(dogError(r.error),1)}
+  d.checked=(d.checked||[]).filter(x=>x!==item).concat(on?[item]:[]);
+  if(box.isConnected){box.disabled=false;cardCount(d)}
+  if(r.data!==true)return;
+  msg(`Checklist done. ${d.first_name} is checked out.`);
+  await new Promise(z=>setTimeout(z,900));
   if(SITE&&SITE.site_id===site&&mode==="view"){cardHide();loadCounts();if(await loadLayout()&&mode==="view")draw()}
 }
 

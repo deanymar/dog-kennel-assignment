@@ -16,7 +16,7 @@ const TOUR=[
   {where:"edit",at:"#edraft",title:"Stop any time",text:()=>"Save draft keeps your work for later. Only you can see a draft. It also saves by itself while you work."},
   {where:"edit",at:"#esave",title:"Make it live",text:()=>role==="admin"?"Save layout puts it live for everyone.":"Send for approval sends it to an admin. It goes live when they approve it."},
   {where:"view",at:["#floor .k-regular:not(.full)","#floor .k-luxury:not(.full),#floor .k-barber:not(.full),#floor .k-utility:not(.full)"],title:"Check a dog in",text:()=>canHandle()?"Click an empty kennel. Type the pet's name: a returning dog fills in its own details. Then set the times, what they brought, and press Check in.":"Empty kennels say Empty when you hover them."},
-  {where:"view",at:"#floor .l-it.full",title:"See who is in, and pickup",text:()=>"Hover a kennel with a name to see the dog's card, or click it to keep the card open."+(canHandle()?" At pickup, press Mark picked up on the card and confirm.":"")},
+  {where:"view",at:"#floor .l-it.full",title:"See who is in, and pickup",text:()=>"Hover a kennel with a name to see the dog's card, or click it to keep the card open."+(canHandle()?" A green border means the dog leaves today: open its card and tick the Exit checklist. The last tick checks the dog out.":"")},
   {where:"view",at:"#tourb",title:"That is all",text:()=>"Press How to use whenever you want to see this again."}
 ];
 let T=null;

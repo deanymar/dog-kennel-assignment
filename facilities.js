@@ -33,12 +33,13 @@ const title=i=>LK.isKennel(i)?`${LK.KINDS[i.kind].name} ${i.label||"(no number)"
 const CACHE={};
 /* Read one facility's live layout, waiting requests and your own draft, and cache it. Throws if any read fails. */
 async function fetchLayout(id){
-  const[f,it,rq,dr,dg]=await Promise.all([
+  const[f,it,rq,dr,dg,cl]=await Promise.all([
     sb.from("facility_layouts").select("floor_w,floor_h,version").eq("site_id",id).maybeSingle(),
     sb.from("layout_items").select("*").eq("site_id",id),
     sb.from("layout_requests").select("*").eq("site_id",id).order("submitted_at",{ascending:false}).limit(30),
     sb.from("layout_drafts").select("*").eq("site_id",id).eq("user_id",S.me.id).maybeSingle(),
-    sb.from("kennel_dogs").select("*").eq("site_id",id)]);
+    sb.from("kennel_dogs").select("*").eq("site_id",id),
+    sb.from("exit_checklist").select("*").order("position").order("item_id")]);
   const e=f.error||it.error||rq.error||dr.error;if(e)throw e;
   const all=(rq.data||[]).map(r=>({...r,items:r.items.map(LK.fromDb),floor_w:+r.floor_w,floor_h:+r.floor_h})),req=all.filter(r=>r.status==="pending");
   const mine=all.find(r=>r.submitted_by===S.me.id&&r.status!=="withdrawn"),d=dr.data;
@@ -48,7 +49,8 @@ async function fetchLayout(id){
     (p.data||[]).forEach(x=>NAMES[x.user_id]=((x.first_name||"")+" "+(x.last_name||"")).trim()||x.display_name);
   }
   const dogs=dg.error?null:await signPhotos(dg.data||[]);
-  return CACHE[id]={dogs,   /* null = could not be read, so a kennel never says Empty by mistake */
+  return CACHE[id]={list:cl.error?[]:cl.data||[],   /* the exit checklist, the same for every dog */
+    dogs,   /* null = could not be read, so a kennel never says Empty by mistake */
     v:f.data?f.data.version:0,w:f.data?+f.data.floor_w:80,h:f.data?+f.data.floor_h:50,items:(it.data||[]).map(LK.fromDb),req,
     back:mine&&mine.status==="rejected"?mine:null,draft:d?{items:d.items.map(LK.fromDb),w:+d.floor_w,h:+d.floor_h,base:d.base_version,at:d.updated_at}:null};
 }
@@ -148,7 +150,7 @@ function head(acts){return `<a class="l-back" href="index.html">&larr; Facilitie
 /* Kennel totals by type under the floor. */
 function legend(items){
   const c={};items.forEach(i=>c[i.kind]=(c[i.kind]||0)+1);
-  return `<div class="l-key"><b>${plural(count(items),"kennel")}</b>${Object.keys(LK.KINDS).filter(k=>c[k]).map(k=>`<span><i class="l-sw k-${k}">${IC[k]}</i>${H(LK.KINDS[k].short)} ${c[k]}</span>`).join("")}</div>`;
+  return `<div class="l-key">${mode==="view"&&(LIVE.dogs||[]).some(leaving)?'<span><i class="l-sw l-swout"></i>Green border: leaving today</span>':""}<b>${plural(count(items),"kennel")}</b>${Object.keys(LK.KINDS).filter(k=>c[k]).map(k=>`<span><i class="l-sw k-${k}">${IC[k]}</i>${H(LK.KINDS[k].short)} ${c[k]}</span>`).join("")}</div>`;
 }
 const stage=x=>`<div class="l-wrap"><div class="l-stage" id="stage"><div class="l-pad"><div class="l-floor" id="floor"></div></div></div>${x||""}</div>`;
 /* Redraw the current facility screen for the current mode. */
@@ -204,16 +206,39 @@ const late=d=>d?Math.max(0,Math.round((new Date().setHours(12,0,0,0)-new Date(d+
 function dogCard(d,i){
   const name=[d.first_name,d.last_name].filter(Boolean).join(" "),pic=d.photo_url||"",o=late(d.check_out_date);
   const f=(l,v,c)=>`<div${c?` class="${c}"`:""}><dt>${l}</dt><dd>${v}</dd></div>`;
-  return `<article class="dl"><div class="dl-top"><span>The Dog Stop</span><b>${H(title(i))}</b></div><div class="dl-in">
+  const list=LIVE.list||[],tabs=list.length&&leaving(d);
+  return `<article class="dl" data-stay="${d.stay_id}"><div class="dl-top"><span>The Dog Stop</span><b>${H(title(i))}</b></div>
+    ${tabs?`<div class="dl-tabs" role="tablist"><button type="button" role="tab" data-tab="info" aria-selected="true">Info</button><button type="button" role="tab" data-tab="check" aria-selected="false">Exit checklist <b class="dl-n">${done(d)}/${list.length}</b></button></div>
+    <div class="dl-check" hidden><h3>${H(name)}</h3>${list.map(c=>`<label><input type="checkbox" value="${c.item_id}" ${(d.checked||[]).includes(c.item_id)?"checked":""} ${canHandle()?"":"disabled"}><span>${H(c.label)}</span></label>`).join("")}
+      <p class="m">${canHandle()?"Ticking the last one checks the dog out.":"Staff tick these off."}</p></div>`:""}<div class="dl-in">
     <div class="dl-ph">${pic?`<img src="${H(pic)}" alt="${H(name)}">`:`<span>No photo</span>`}<small>No. ${String(d.dog_id).padStart(5,"0")}</small></div>
     <div class="dl-tx"><h3>${H(name)}</h3><dl>
       ${f("Born",d.date_of_birth?`${H(day(d.date_of_birth))} (${age(d.date_of_birth)})`:"Not entered","all")}
       ${f("Feeding",d.feeding_code?`<button type="button" class="dl-code" aria-label="${H(d.feeding_code+": "+d.feeding_description)}">${H(d.feeding_code)}<span class="dl-tip" aria-hidden="true">${H(d.feeding_description)}</span></button>`:"Not entered")}
       ${f("Medicine",d.needs_medicine?'<b class="dl-med">Yes</b>':"No")}
       ${f("Check-in",H(day(d.check_in_date)))}${f("Check-out",H(day(d.check_out_date))+(d.check_out_time?", "+H(clock(d.check_out_time)):"")+(o?`<b class="dl-late">${plural(o,"day")} late</b>`:""))}
-      ${f("Arrived",H(when(d.actual_check_in)))}${f("Picked up",canHandle()?`<button type="button" class="dl-pick" data-stay="${d.stay_id}">Mark picked up</button>`:H(when(d.actual_check_out)))}
+      ${f("Arrived",H(when(d.actual_check_in)))}${f("Picked up",pickCell(d))}
       ${f("Brought",H((d.brought_items||[]).join(", ")||"Nothing"),"all")}</dl></div></div></article>`;
 }
+/* How many of the current steps are ticked. */
+const done=d=>(LIVE.list||[]).filter(c=>(d.checked||[]).includes(c.item_id)).length;
+/* The "Picked up" box. With a checklist, pickup happens by ticking it; the button is left for when there is nothing to tick. */
+function pickCell(d){
+  if(!canHandle())return H(when(d.actual_check_out));
+  const n=(LIVE.list||[]).length,go=`<button type="button" class="dl-pick" data-stay="${d.stay_id}">Mark picked up</button>`;
+  if(!n)return go;
+  if(!leaving(d))return `<button type="button" class="dl-leave" data-stay="${d.stay_id}">Leaving today</button>`;
+  return done(d)===n?go:"Finish the checklist";
+}
+/* Switch a card between its two tabs. */
+function cardTab(tab,stay){
+  const a=document.querySelector(`#dogcard .dl[data-stay="${stay}"]`);if(!a||!a.querySelector(".dl-tabs"))return;
+  a.querySelectorAll("[data-tab]").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===tab));
+  a.querySelector(".dl-in").hidden=tab!=="info";a.querySelector(".dl-check").hidden=tab!=="check";
+  const c=$("#dogcard"),r=c.getBoundingClientRect();if(r.bottom>innerHeight-8)c.style.top=Math.max(8,innerHeight-8-r.height)+"px";
+}
+/* Show the new count after a tick. */
+function cardCount(d){const n=document.querySelector(`#dogcard .dl[data-stay="${d.stay_id}"] .dl-n`);if(n)n.textContent=done(d)+"/"+LIVE.list.length}
 let cardT=0,cardFor=null,pinned=false;   /* pinned = opened by a click, so it stays until you click away */
 const clock=t=>new Date("2000-01-01T"+t).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});
 /* Hide the card. */
@@ -232,7 +257,11 @@ function cardShow(id){
     .reduce((m,q)=>{const n=cost(q);return n<m.n?{...q,n}:m},{n:Infinity,x:g,y:g});
   c.style.left=best.x+"px";c.style.top=best.y+"px";
   if(c.scrollHeight>innerHeight-2*g)c.style.overflow="auto";   /* only when several dogs are too tall for the screen */
-  c.onclick=e=>{const b=e.target.closest(".dl-pick");if(!b)return;pinned=true;pickUp(dogs.find(d=>d.stay_id==b.dataset.stay),b.parentNode)};
+  const dog=s=>dogs.find(d=>d.stay_id==s);
+  c.onclick=e=>{pinned=true;const t=e.target.closest("[data-tab]");if(t)return cardTab(t.dataset.tab,t.closest(".dl").dataset.stay);
+    const l=e.target.closest(".dl-leave");if(l)return leaveToday(dog(l.dataset.stay));
+    const b=e.target.closest(".dl-pick");if(b)pickUp(dog(b.dataset.stay),b.parentNode)};
+  c.onchange=e=>{if(e.target.type==="checkbox")tick(dog(e.target.closest(".dl").dataset.stay),e.target)};
   c.onpointerenter=()=>clearTimeout(cardT);c.onpointerleave=e=>{if(e.pointerType==="mouse")cardSoon(null)};
 }
 /* Show (or, with null, hide) after a short pause, so crossing a row does not flicker and the mouse can reach the card. */
@@ -242,7 +271,9 @@ function wireCards(){
   const f=$("#floor"),ken=e=>{const t=e.target.closest(".l-it");return t&&LK.isKennel(LIVE.items.find(i=>i.id===t.dataset.id))?t.dataset.id:null};
   LIVE.items.filter(LK.isKennel).forEach(i=>{
     const e=itemEl(i.id),d=inKennel(i.id),names=d.map(x=>x.first_name).join(", ");e.tabIndex=0;e.setAttribute("role","button");e.removeAttribute("title");
-    e.setAttribute("aria-label",`${title(i)}, ${!LIVE.dogs?"dogs not loaded":names||"empty"}`);
+    const out=d.filter(leaving),late1=out.some(x=>late(x.check_out_date));
+    e.setAttribute("aria-label",`${title(i)}, ${!LIVE.dogs?"dogs not loaded":names||"empty"}${out.length?late1?", overdue to leave":", leaving today":""}`);
+    if(out.length){e.classList.add("leaving");e.insertAdjacentHTML("beforeend",`<b class="l-out">${late1?"LATE":"OUT"}</b>`)}
     if(!d.length)return;e.classList.add("full");const s=e.querySelector("small");s?s.textContent=names:e.insertAdjacentHTML("beforeend",'<i class="l-in"></i>')});
   f.onpointerover=e=>{if(e.pointerType==="mouse")cardSoon(ken(e))};
   f.onpointerleave=e=>{if(e.pointerType==="mouse")cardSoon(null)};
