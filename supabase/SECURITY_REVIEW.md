@@ -21,7 +21,7 @@ Structure only. No secrets, no real rows, no staff names or usernames in this fi
 4. **`dogs`, `stays` and `dog_stay_summary` (003) let `authenticated` `TRUNCATE`.** `TRUNCATE` ignores RLS. Fixed in migration 007 (applied Dec 27 2026).
 5. **Dogs in kennels (007, applied Dec 27 2026).** `feeding`: RLS on, everyone signed in reads, admin changes. `site_staff` can now read a dog and its visits only when a visit is in a kennel at a facility they are assigned to. `delete_layout` is SECURITY DEFINER in the unexposed `private` schema: admin only, needs a password sign-in within the last 2 minutes (from the session's `amr`), and direct deletes on `facility_layouts` are revoked. Checked on a local Postgres with each role.
 
-6. **Check-in and pickup (008, not applied yet).** `find_dogs`, `check_in`, `check_out`: SECURITY DEFINER in `private`, each first checks that the person is an admin or staff assigned to that facility. No new table grants, so staff still cannot write `dogs` or `stays` directly. A staff member who types two or more letters sees matching dogs from any facility (name, birthday, feeding, medicine). Checked on a local Postgres with each role.
+6. **Check-in and pickup (008, applied Dec 27 2026).** `find_dogs`, `check_in`, `check_out`: SECURITY DEFINER in `private`, each first checks that the person is an admin or staff assigned to that facility. No new table grants, so staff still cannot write `dogs` or `stays` directly. A staff member who types two or more letters sees matching dogs from any facility (name, birthday, feeding, medicine). Checked on a local Postgres with each role.
 
 ## Still to decide / do
 - Users are not created yet. Passwords and sign-in are not tested in this project.
