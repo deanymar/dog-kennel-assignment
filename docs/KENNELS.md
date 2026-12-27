@@ -27,7 +27,8 @@ can be resized. A new one copies the size and door of the last one of the same t
 **Kennel numbers.** Each kennel has a number or name (`12`, `A9`, `Suite A`). New ones take the next free one (`9` to `10`, `A9` to
 `A10`). No two kennels in a facility can share one, ignoring capitals, and none can be blank. Yards and hallways do not need one.
 
-**Kennel count.** The home page counts the four kennel types in the saved layout. "Full" is always 0 until dogs can be put in kennels.
+**Kennel count.** The home page counts the four kennel types in the saved layout. "Full" counts kennels with a dog that has arrived and
+has not been picked up. Two dogs in one kennel count as one full kennel.
 
 ## 2. Build a layout, step by step
 
@@ -79,6 +80,25 @@ flowchart TD
 - **Requests** cannot be edited after sending, so an admin approves exactly what they saw. One pending request per person per facility.
 - There is no task list yet: an admin sees waiting requests as a banner on that facility.
 
+### Who is in a kennel: the dog card
+
+On the saved layout (not while editing), hover a kennel, tap it, or Tab to it. An empty one says **Empty**. A full one shows the dog as a
+driver's license: photo on the left, details on the right. A full kennel also shows the dog's name, or a white dot when it is small.
+
+| On the card | Comes from |
+|---|---|
+| Name, born, photo, medicine flag | `dogs` |
+| Feeding code (hover it for the meaning) | `dogs.feeding_id` to `feeding`: 1 SID, 2 BID, 3 TID, 4 FF |
+| Check-in and check-out | `stays`, the planned dates. "late" shows once the check-out date has passed |
+| Arrived and picked up | `stays`, the actual times. A dog is in the kennel from arrival until pickup |
+
+The view `kennel_dogs` joins these. Test dogs: `supabase/test_dogs.sql` (how to remove them is at the top of that file).
+
+### Delete a whole layout
+
+**Delete layout** (admin) asks for your password. It is refused while a dog is in one of the kennels, and it cannot be undone. Removing
+a single kennel with a dog in it is refused too.
+
 ## 5. Who can do what
 
 | | admin | purchaser | site_staff |
@@ -89,7 +109,8 @@ flowchart TD
 | Save makes it live | yes | no, sends a request | no, sends a request |
 | Approve or send back | yes | no | no |
 | See someone else's draft | no | no | no |
-| Dogs and stays (no screen yet) | full | read | none |
+| Dogs and visits | full | read | read, assigned only |
+| Delete a whole layout | yes, with password | no | no |
 
 ## 6. How a layout is stored (for changing the code)
 
@@ -107,6 +128,7 @@ flowchart TD
 | `layout_items` | thing on the live floor | 006 |
 | `layout_requests` | proposed layout and its outcome | 006 |
 | `layout_drafts` | unfinished work, private | 006 |
+| `feeding` | feeding code: number, code, description | 007 |
 
 006 also adds `save_layout()`, `review_layout()` and the view `facility_kennel_counts`. The page changes live layouts only through
 those two functions. They run with the caller's own rights, so RLS still applies. Each item keeps its `item_id` across saves, so dogs
@@ -122,7 +144,7 @@ can later be linked to a kennel without losing the link when it moves.
 
 ## 7. Not built yet
 
-- Dogs cannot be put in kennels, and there is no dog screen.
+- No screen to add a dog, check one in or out, or upload a photo yet. For now rows are added in Supabase.
 - No task list: an admin sees a waiting layout as a banner on that facility.
 - A facility cannot be edited or turned off from the app.
 - Database rules and the editor were checked on Dec 27 2026 with a temporary local database and a scripted browser. Those scripts are
@@ -206,3 +228,15 @@ Made with test data (Dec 27 2026), not the live site.
 ### Phone: a yard with its stretch bars
 
 ![Phone stretch bars](images/phone-stretch.png)
+
+### The dog card
+
+![Dog card](images/dog-card.png)
+
+### The dog card on a phone
+
+![Dog card on a phone](images/dog-card-phone.png)
+
+### Deleting a layout
+
+![Delete layout asks for a password](images/delete-layout.png)
